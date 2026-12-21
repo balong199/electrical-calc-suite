@@ -1,0 +1,9 @@
+========================================================================
+COPY ĐOẠN DƯỚI ĐÂY DÁN VÀO GOOGLE ANTIGRAVITY ĐỂ ĐƯA APP LÊN GITHUB & RENDER
+========================================================================
+
+Hãy thực hiện toàn bộ quy trình /deploy-github-render theo file .agents/workflows/deploy-github-render.md:
+1. Chuẩn hóa backend/requirements.txt, CORS (ALLOWED_ORIGINS) và hàm getApiBaseUrl() ở frontend để tương thích 100% với render.yaml (tự thêm https:// nếu Render trả hostport không có giao thức).
+2. Chạy kiểm chuẩn cục bộ: pytest (backend) và npm run build (frontend) phải PASS 100%.
+3. Kiểm tra dung lượng file trong reference_library/ (không để file > 50MB làm lỗi GitHub), sau đó tự git init, commit và push toàn bộ dự án lên GitHub. (Nếu máy chưa đăng nhập GitHub thì chỉ dừng lại yêu cầu tôi đăng nhập 1 lần rồi tiếp tục ngay).
+4. Sau khi tôi cung cấp 2 đường link Render Live (hoặc nếu đã có RENDER_API_KEY), hãy chạy scripts/verify_online_deploy.py và gọi kiểm chứng cả 10 API tính toán online + kiểm tra giao diện web để đảm bảo người khác truy cập từ xa không gặp bất kỳ lỗi nào.

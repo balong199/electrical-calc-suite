@@ -1,0 +1,1708 @@
+{
+  "scanned_at": "2026-12-19T09:53:06.374062+00:00",
+  "counts": {
+    "excel_templates": 15,
+    "excel_total_sheets": 112,
+    "catalog_pdfs": 28,
+    "extracted_catalog_entries": 4,
+    "standards": 10,
+    "drawings": 0
+  },
+  "excel_templates": [
+    {
+      "filename": "Bang tinh tiep dia tuabin TH.xlsx",
+      "size_kb": 239.4,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB08"
+      ],
+      "sheets": [
+        {
+          "name": "TB1",
+          "max_row": 175,
+          "max_col": 28,
+          "preview": [
+            "TH1",
+            "Khoảng cách | Độ sâu | Điểm đo | Khoảng cách | Độ sâu",
+            "a | z | WTG 1.1 | WTG 1.2 | WTG 1.3 | WTG 1.4"
+          ]
+        },
+        {
+          "name": "TB2",
+          "max_row": 176,
+          "max_col": 28,
+          "preview": [
+            "TH1",
+            "Khoảng cách | Độ sâu | Điểm đo | Khoảng cách | Độ sâu",
+            "a | z | WTG 1.1 | WTG 1.2 | WTG 1.3 | WTG 1.4"
+          ]
+        },
+        {
+          "name": "TB3",
+          "max_row": 176,
+          "max_col": 28,
+          "preview": [
+            "TH1",
+            "Khoảng cách | Độ sâu | Điểm đo | Khoảng cách | Độ sâu",
+            "a | z | WTG 1.1 | WTG 1.2 | WTG 1.3 | WTG 1.4"
+          ]
+        },
+        {
+          "name": "TB4",
+          "max_row": 176,
+          "max_col": 28,
+          "preview": [
+            "TH1",
+            "Khoảng cách | Độ sâu | Điểm đo | Khoảng cách | Độ sâu",
+            "a | z | WTG 1.1 | WTG 1.2 | WTG 1.3 | WTG 1.4"
+          ]
+        },
+        {
+          "name": "TB5",
+          "max_row": 176,
+          "max_col": 28,
+          "preview": [
+            "TH1",
+            "Khoảng cách | Độ sâu | Điểm đo | Khoảng cách | Độ sâu",
+            "a | z | WTG 1.1 | WTG 1.2 | WTG 1.3 | WTG 1.4"
+          ]
+        },
+        {
+          "name": "TB6",
+          "max_row": 176,
+          "max_col": 28,
+          "preview": [
+            "TH1",
+            "Khoảng cách | Độ sâu | Điểm đo | Khoảng cách | Độ sâu",
+            "a | z | WTG 1.1 | WTG 1.2 | WTG 1.3 | WTG 1.4"
+          ]
+        },
+        {
+          "name": "TB7",
+          "max_row": 176,
+          "max_col": 28,
+          "preview": [
+            "TH1",
+            "Khoảng cách | Độ sâu | Điểm đo | Khoảng cách | Độ sâu",
+            "a | z | WTG 1.1 | WTG 1.2 | WTG 1.3 | WTG 1.4"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "BangTinh_HeThongDien_500kV_220kV_TBA_DuongDay_CapNgam_SVL.xlsx",
+      "size_kb": 94.1,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB01",
+        "WB04"
+      ],
+      "sheets": [
+        {
+          "name": "0_TongHop_HuongDan",
+          "max_row": 44,
+          "max_col": 7,
+          "preview": [
+            "BẢNG TÍNH TỔNG HỢP HỆ THỐNG ĐIỆN 500kV & 220kV (TBA - MÁY CẮT - ĐƯỜNG DÂY - CÁP NGẦM - SVL)",
+            "Chuẩn hóa theo QCVN 26:2025/BCT, TT 05/2025/TT-BCT, QĐ 789/QĐ-EVN, IEC 62271-100, IEC 60071, IEC 60099-4, IEEE Std 575, ",
+            "HƯỚNG DẪN: Chỉ nhập liệu vào các ô NỀN VÀNG CHỮ XANH DƯƠNG. Hệ thống tự tính toán toàn bộ 11 sheet, tự đánh giá ĐẠT/KHÔN"
+          ]
+        },
+        {
+          "name": "1_ThongSo_CapNgam",
+          "max_row": 45,
+          "max_col": 9,
+          "preview": [
+            "SHEET 1: TÍNH TOÁN THÔNG SỐ CÁP NGẦM 500kV & 220kV (GIẢI TÍCH & QUY ĐỔI EMTP)",
+            "Tính R1, X1, C1, B1, R0, X0, C0, B0, tổng trở sóng đồng trục Zc, vận tốc truyền sóng v, thời gian trễ τ và công suất nạp",
+            "PHẦN A. NHẬP THÔNG SỐ CẤU TRÚC & BỐ TRÍ HÀO CÁP NGẦM (MẶC ĐỊNH: CÁP XLPE 500kV 2000–2500 mm²)"
+          ]
+        },
+        {
+          "name": "2_TRV_RRRV",
+          "max_row": 49,
+          "max_col": 13,
+          "preview": [
+            "SHEET 2: TÍNH TOÁN TRV & RRRV MÁY CẮT CÁP NGẦM 500kV / 220kV (IEC 62271-100 & QĐ 789/QĐ-EVN)",
+            "Gồm: (A) Giải tích TRV/RRRV & Phân loại theo Điều 12 QĐ 789/QĐ-EVN; (B) Chọn tụ giảm RRRV máy cắt kháng; (C) Xử lý EMTP ",
+            "PHẦN A. TÍNH TOÁN GIẢI TÍCH TRV & RRRV THEO IEC 62271-100, IEEE C37.011 & ĐIỀU 12 QĐ 789/QĐ-EVN"
+          ]
+        },
+        {
+          "name": "3_Tdead_KhangTT",
+          "max_row": 35,
+          "max_col": 10,
+          "preview": [
+            "SHEET 3: TÍNH TOÁN KHÁNG TRUNG TÍNH (Xn) & THỜI GIAN CHẾT ĐÓNG LẶP LẠI (Tdead - 50Hz)",
+            "Tham chiếu: Cẩm nang PECC2 (tr.3–11), EVNPECC4 Tập 2.3.1 (hệ số 50Hz K_arc = 60/50 = 1.2) & IEEE C37.104",
+            "PHẦN A. TÍNH TOÁN KHÁNG BÙ NGANG & KHÁNG TRUNG TÍNH (Xn, XnDZ) ĐỂ TRIỆT TIÊU HỒ QUANG THỨ CẤP"
+          ]
+        },
+        {
+          "name": "4_CLR_DienTroDong",
+          "max_row": 35,
+          "max_col": 10,
+          "preview": [
+            "SHEET 4: TÍNH TOÁN ĐIỆN TRỞ ĐÓNG (CLR - CLOSING RESISTOR) CHO MÁY CẮT 500kV / 220kV",
+            "Tham chiếu: Cẩm nang PECC2 (tr.12–28) & IEC 60071-1/2. Đánh giá quá điện áp đóng cắt (SOV) và tự động đề xuất nấc CLR kh",
+            "PHẦN A. TÍNH TOÁN GIẢI TÍCH QUÁ ÁP ĐÓNG CẮT & LỰA CHỌN ĐIỆN TRỞ ĐÓNG CLR (NHẬP THỦ CÔNG)"
+          ]
+        },
+        {
+          "name": "5_TOV_CSV",
+          "max_row": 42,
+          "max_col": 10,
+          "preview": [
+            "SHEET 5: TÍNH TOÁN QUÁ ĐIỆN ÁP TẠM THỜI (TOV) & KIỂM TRA CHỐNG SÉT VAN (CSV)",
+            "Tham chiếu: PECC2 (tr.29–58), IEC 60071-2, IEC 60099-4 & QCVN 26:2025/BCT. Ferranti, Hệ số chạm đất ke & Năng lượng CSV",
+            "PHẦN A. TÍNH TOÁN GIẢI TÍCH TOV CÁP NGẦM (FERRANTI + CHẠM ĐẤT 1 PHA + SA THẢI PHỤ TẢI)"
+          ]
+        },
+        {
+          "name": "6_MOV_BoTu",
+          "max_row": 35,
+          "max_col": 9,
+          "preview": [
+            "SHEET 6: TÍNH TOÁN MOV BỘ TỤ BÙ DỌC — NỘI SUY ĐẶC TUYẾN V-I & MỨC HẤP THỤ NĂNG LƯỢNG",
+            "Tham chiếu: Cẩm nang PECC2 (tr.59–76) & IEEE Std 824 / IEC 60143-2",
+            "PHẦN A. THÔNG SỐ BỘ TỤ BÙ DỌC & NỘI SUY ĐẶC TUYẾN VOLT-AMPERE (V-I) CHO EMTP"
+          ]
+        },
+        {
+          "name": "7_MayCat_TBA_500kV",
+          "max_row": 38,
+          "max_col": 15,
+          "preview": [
+            "SHEET 7: TÍNH TOÁN CHỌN MÁY CẮT TBA 500kV/220kV/35kV, KHÁNG HẠN CHẾ DÒNG & THIẾT BỊ TRUNG TÍNH 110kV",
+            "Tham chiếu: EVNPECC4 Tập 2.3.1 (TBA 500kV Ninh Sơn), QCVN 26:2025/BCT, TT 05/2025/TT-BCT, VB 3202/EVNNPT-KT, QĐ 110/QĐ-H",
+            "PHẦN A. CHỌN & KIỂM TRA 6 ĐIỀU KIỆN MÁY CẮT TRẠM BIẾN ÁP 500kV / 220kV / 35kV (I_lvcb, I''_N, i_xk, B_N)"
+          ]
+        },
+        {
+          "name": "8_DuongDay_500kV_va_SVL",
+          "max_row": 52,
+          "max_col": 9,
+          "preview": [
+            "SHEET 8: TÍNH TOÁN ĐƯỜNG DÂY 500kV (TRV QĐ 789, U50, VẦNG QUANG) & SVL CÁP NGẦM (IEEE Std 575)",
+            "Phần A: Đánh giá TRV đường dây 500kV (Điều 12 QĐ 789/QĐ-EVN), U50 khoảng không khí & Vầng quang | Phần B: Tính chọn SVL ",
+            "PHẦN A. ĐƯỜNG DÂY TRÊN KHÔNG 500kV — TRV THEO QĐ 789/QĐ-EVN, U50 KHOẢNG KHÔNG KHÍ & KIỂM TRA VẦNG QUANG"
+          ]
+        },
+        {
+          "name": "9_GoiY_GiaiPhap_KhongDat",
+          "max_row": 17,
+          "max_col": 8,
+          "preview": [
+            "SHEET 9: MA TRẬN ĐỀ XUẤT GIẢI PHÁP & CHỌN LẠI THÔNG SỐ KHI TÍNH TOÁN KHÔNG ĐẠT",
+            "Tự động theo dõi trạng thái toàn hệ thống từ 8 sheet tính toán. Khi có bất kỳ hạng mục nào KHÔNG ĐẠT, bảng sẽ tô đỏ và c",
+            "BẢNG TỔNG HỢP 10 TRƯỜNG HỢP KHÔNG ĐẠT ĐIỂN HÌNH & PHƯƠNG ÁN ĐIỀU CHỈNH THÔNG SỐ HỆ THỐNG 500kV / 220kV"
+          ]
+        },
+        {
+          "name": "10_BangTra_IEC_IEEE_QCVN",
+          "max_row": 59,
+          "max_col": 11,
+          "preview": [
+            "BẢNG TRA CỨU TIÊU CHUẨN IEC, IEEE, QCVN & QUY ĐỊNH LƯỚI ĐIỆN VIỆT NAM (EVN / EVNNPT)",
+            "Cơ sở dữ liệu chuẩn phục vụ tra cứu tự động cho toàn bộ 10 sheet tính toán (Cáp ngầm, TBA 500/220/35kV, Đường dây 500kV,",
+            "1. ĐẶC TÍNH TRV THỬ NGHIỆM MÁY CẮT THEO IEC 62271-100:2021 & IEEE C37.06 (38.5 kV, 245 kV & 550 kV)"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "BangTinh_QuaDo_CapNgam_220kV_500kV_TRV_RRRV_TOV_MOV_Tdead_CLR.xlsx",
+      "size_kb": 71.8,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB05"
+      ],
+      "sheets": [
+        {
+          "name": "0_TongHop_HuongDan",
+          "max_row": 41,
+          "max_col": 7,
+          "preview": [
+            "BẢNG TÍNH TỔNG HỢP QUÁ ĐỘ ĐIỆN TỪ CÁP NGẦM 220kV & 500kV (TRV - RRRV - Tdead - CLR - TOV - MOV)",
+            "Tham chiếu: IEC 62271-100:2021, IEC 60071-1/2, IEC 60099-4, IEEE C37.011/C37.06, QCVN 26:2025/BCT, TT 05/2025/TT-BCT & 3",
+            "HƯỚNG DẪN SỬ DỤNG: Chỉ nhập liệu thủ công vào các ô NỀN VÀNG CHỮ XANH DƯƠNG ở đây và tại từng sheet chi tiết. Toàn bộ cá"
+          ]
+        },
+        {
+          "name": "1_ThongSo_CapNgam",
+          "max_row": 45,
+          "max_col": 9,
+          "preview": [
+            "SHEET 1: TÍNH TOÁN THÔNG SỐ CÁP NGẦM 220kV & 500kV (GIẢI TÍCH & QUY ĐỔI EMTP)",
+            "Tính R1, X1, C1, B1, R0, X0, C0, B0, tổng trở sóng đồng trục Zc, vận tốc truyền sóng v, thời gian trễ τ và công suất nạp",
+            "PHẦN A. NHẬP THÔNG SỐ CẤU TRÚC & BỐ TRÍ HÀO CÁP NGẦM (MẶC ĐỊNH: CÁP 220kV NHÀ BÈ - TAO ĐÀN, TRANG 37-38 PECC2)"
+          ]
+        },
+        {
+          "name": "2_TRV_RRRV",
+          "max_row": 49,
+          "max_col": 13,
+          "preview": [
+            "SHEET 2: TÍNH TOÁN TRV & RRRV CHO MÁY CẮT CÁP NGẦM 220kV / 500kV (IEC 62271-100 & IEEE C37.011)",
+            "Bao gồm: (A) Tính giải tích trực tiếp từ thông số lưới & cáp ngầm; (B) Tính tụ giảm RRRV cho máy cắt kháng; (C) Bảng xử ",
+            "PHẦN A. TÍNH TOÁN GIẢI TÍCH TRV & RRRV SƠ BỘ THEO IEC 62271-100 & IEEE C37.011 (NHẬP THỦ CÔNG)"
+          ]
+        },
+        {
+          "name": "3_Tdead_KhangTT",
+          "max_row": 34,
+          "max_col": 10,
+          "preview": [
+            "SHEET 3: TÍNH TOÁN KHÁNG TRUNG TÍNH (Xn) & THỜI GIAN CHẾT ĐÓNG LẶP LẠI (Tdead)",
+            "Tham chiếu: Cẩm nang PECC2 (trang 3–11) & IEEE C37.104. Lưu ý: Tuyến thuần cáp ngầm thường khóa tự động đóng lại (AR); t",
+            "PHẦN A. TÍNH TOÁN KHÁNG BÙ NGANG & KHÁNG TRUNG TÍNH (Xn, XnDZ) ĐỂ TRIỆT TIÊU HỒ QUANG THỨ CẤP"
+          ]
+        },
+        {
+          "name": "4_CLR_DienTroDong",
+          "max_row": 35,
+          "max_col": 10,
+          "preview": [
+            "SHEET 4: TÍNH TOÁN ĐIỆN TRỞ ĐÓNG (CLR - CLOSING RESISTOR) CHO MÁY CẮT CÁP NGẦM 220kV / 500kV",
+            "Tham chiếu: Cẩm nang PECC2 (trang 12–28) & IEC 60071-1/2. Đánh giá quá điện áp đóng cắt (SOV) khi đóng lặp lại (có & khô",
+            "PHẦN A. TÍNH TOÁN GIẢI TÍCH QUÁ ÁP ĐÓNG CẮT & LỰA CHỌN ĐIỆN TRỞ ĐÓNG CLR (NHẬP THỦ CÔNG)"
+          ]
+        },
+        {
+          "name": "5_TOV_CSV",
+          "max_row": 42,
+          "max_col": 10,
+          "preview": [
+            "SHEET 5: TÍNH TOÁN QUÁ ĐIỆN ÁP TẠM THỜI (TOV) & KIỂM TRA CHỐNG SÉT VAN (CSV)",
+            "Tham chiếu: Cẩm nang PECC2 (trang 29–58), IEC 60071-2, IEC 60099-4 & QCVN 26:2025/BCT. Gồm Ferranti cáp ngầm, Hệ số chạm",
+            "PHẦN A. TÍNH TOÁN GIẢI TÍCH TOV CÁP NGẦM (HIỆU ỨNG FERRANTI + CHẠM ĐẤT 1 PHA + SA THẢI PHỤ TẢI)"
+          ]
+        },
+        {
+          "name": "6_MOV_BoTu",
+          "max_row": 35,
+          "max_col": 9,
+          "preview": [
+            "SHEET 6: TÍNH TOÁN MOV BỘ TỤ BÙ DỌC — NỘI SUY ĐẶC TUYẾN V-I & MỨC HẤP THỤ NĂNG LƯỢNG",
+            "Tham chiếu: Cẩm nang PECC2 (trang 59–76, file MOV Tu bu doc.xlsx) & IEEE Std 824 / IEC 60143-2. Dùng cho tuyến có bù dọc",
+            "PHẦN A. THÔNG SỐ BỘ TỤ BÙ DỌC & NỘI SUY ĐẶC TUYẾN VOLT-AMPERE (V-I) CHO EMTP (TRANG 63–64 PECC2)"
+          ]
+        },
+        {
+          "name": "7_BangTra_IEC_IEEE_QCVN",
+          "max_row": 44,
+          "max_col": 11,
+          "preview": [
+            "BẢNG TRA CỨU TIÊU CHUẨN IEC, IEEE, QCVN & ĐƯỜNG CONG KINH NGHIỆM PECC2",
+            "Dữ liệu chuẩn phục vụ tra cứu tự động cho các sheet tính toán TRV, RRRV, Tdead, CLR, TOV, CSV và MOV (Cáp ngầm 220kV & 5",
+            "1. ĐẶC TÍNH TRV THỬ NGHIỆM MÁY CẮT THEO IEC 62271-100:2021 & IEEE C37.06 (HỆ THỐNG NỐI ĐẤT TRỰC TIẾP)"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "CSPK_Tính toán ĐG Kỳ Anh.xlsx",
+      "size_kb": 1411.2,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB07"
+      ],
+      "sheets": [
+        {
+          "name": "Tính Q tại_POC MBA chính",
+          "max_row": 95,
+          "max_col": 28,
+          "preview": [
+            "Tổn thất qua MBA tăng áp chính NMĐG Kỳ Anh",
+            "STT | Nội dung | Đơn vị | Giá trị tương ứng P/Pn",
+            "1 | 0.9 | 0.8 | 0.7 | 0.6 | 0.5"
+          ]
+        },
+        {
+          "name": "MBA_Tuabin",
+          "max_row": 39,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tổn thất qua các MBA tuabin NMĐG trong các trường hợp",
+            "TT | Công suất định mức\n(kW) | Tỷ lệ công suất phát | Công suất phát\n(kW) | Hệ số công suất Pf | Cosfi\n(kW)",
+            "I | Trường hợp phát công suất phản kháng"
+          ]
+        },
+        {
+          "name": "Cap100",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 100.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap90",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 90.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap80",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 80.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap70",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 70.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap60",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 60.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap50",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 50.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap40",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 40.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap30",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 30.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap20",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 20.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap10",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 10.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Cap01",
+          "max_row": 191,
+          "max_col": 16384,
+          "preview": [
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Trường hợp công suất tác dụng phát 1.0% công suất định mức",
+            "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
+          ]
+        },
+        {
+          "name": "Data",
+          "max_row": 28,
+          "max_col": 6,
+          "preview": [
+            "Thông số Tuabin và MBA bên trong Tuabin gió",
+            "TT | Nội dung | Đơn vị | Thông số | Ghi chú",
+            "A | Thông số tuabin gió"
+          ]
+        },
+        {
+          "name": "Sheet1",
+          "max_row": 23,
+          "max_col": 4,
+          "preview": [
+            "Loại dây | ACSR-XLPE-HDPE-185/24",
+            "1. Bán kính tương đương của dây phân pha:",
+            "Nếu mỗi pha có n dây con, bố trí đều nhau:"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "CYMCAP_Short_Circuit_Comprehensive.xlsx",
+      "size_kb": 37.9,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB03"
+      ],
+      "sheets": [
+        {
+          "name": "Summary_Dashboard",
+          "max_row": 13,
+          "max_col": 8,
+          "preview": [
+            "BẢNG TỔNG HỢP ĐÁNH GIÁ NGẮN MẠCH CÁP NGẦM & CÁP BIỂN (CYMCAP / IEC 60949)",
+            "Tổng hợp kết quả kiểm tra từ Conductor_SC, Screen_Sheath_SC & Submarine_3Core_Share theo IEC 60949, IEC 60724, TCVN 1089",
+            "I_AD LÕI DẪN (kA) | I_SC MÀN CHẮN / VỎ (kA) | CÁP BIỂN 3 LÕI - MÀN CHẮN (kA) | CÁP BIỂN 3 LÕI - GIÁP THÉP (kA)"
+          ]
+        },
+        {
+          "name": "Data_Library",
+          "max_row": 40,
+          "max_col": 8,
+          "preview": [
+            "CƠ SỞ DỮ LIỆU CHUẨN - TÍNH TOÁN NGẮN MẠCH CÁP ĐIỆN LỰC (IEC 60949 / IEC 60724 / TCVN 10892)",
+            "Tham chiếu chuẩn xác từ IEC 60949-2008 (Bảng I & II), IEC 60724, TCVN 10892 (IEC 60986), IEEE Std 575 & DNV-RP-F401.",
+            "BẢNG 1: HẰNG SỐ VẬT LIỆU KIM LOẠI (IEC 60949 - BẢNG I)"
+          ]
+        },
+        {
+          "name": "Catalog_Database",
+          "max_row": 17,
+          "max_col": 15,
+          "preview": [
+            "THƯ VIỆN CÁP NGẦM & CÁP BIỂN THỰC TẾ (TRÍCH XUẤT TỪ CATALOG ZTT / LS VINA / ABB)",
+            "Dùng để chọn nhanh cấu hình cáp mẫu trong các sheet tính toán và đối chiếu dòng ngắn mạch 1s công bố của nhà sản xuất.",
+            "DANH MỤC CÁP MẪU CHUẨN"
+          ]
+        },
+        {
+          "name": "Conductor_SC",
+          "max_row": 27,
+          "max_col": 9,
+          "preview": [
+            "TÍNH TOÁN NGẮN MẠCH LÕI DẪN - ĐOẠN NHIỆT (CONDUCTOR ADIABATIC - IEC 60949)",
+            "Tích hợp kiểm tra điều kiện đoạn nhiệt (t/S < 0.1 s/mm²), ngắn mạch 3 pha / 1 pha & đối chiếu Catalog.",
+            "1. THÔNG SỐ ĐẦU VÀO & TRA CỨU TỰ ĐỘNG | 3. PHÂN TÍCH ĐỘ NHẠY THEO THỜI GIAN NGẮN MẠCH t (s)"
+          ]
+        },
+        {
+          "name": "Screen_Sheath_SC",
+          "max_row": 30,
+          "max_col": 9,
+          "preview": [
+            "TÍNH TOÁN NGẮN MẠCH MÀN CHẮN / VỎ / GIÁP - KHÔNG ĐOẠN NHIỆT (IEC 60949 MỤC 5 & 6)",
+            "Hỗ trợ Màn chắn sợi (Mục 5.3), Vỏ chì / Vỏ nhôm / Băng đồng (Mục 6.1), Vỏ gợn sóng & Chế độ nối đất IEEE 575.",
+            "1. THÔNG SỐ ĐẦU VÀO MÀN CHẮN / VỎ / GIÁP | 2. THÔNG SỐ TRA CỨU & KẾT QUẢ KHÔNG ĐOẠN NHIỆT"
+          ]
+        },
+        {
+          "name": "Submarine_3Core_Share",
+          "max_row": 24,
+          "max_col": 8,
+          "preview": [
+            "CHIA DÒNG NGẮN MẠCH CÁP NGẦM BIỂN 3 LÕI (DNV-RP-F401 & IEC 60949)",
+            "Hỗ trợ cả cáp 3 lõi Vỏ chì (HYJQF41-F) và Màn chắn sợi đồng (HYJSAF41-F) nối đất chung với Giáp sợi thép.",
+            "1. THÔNG SỐ SỰ CỐ & CẤU TRÚC CÁP NGẦM BIỂN 3 LÕI | 2. PHÂN CHIA DÒNG & KIỂM TRA NHIỆT ĐỘ ĐỒNG THỜI"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "CYMCAP_Short_Circuit_Rating_IEC60949.xlsx",
+      "size_kb": 27.5,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB03"
+      ],
+      "sheets": [
+        {
+          "name": "Data_Library",
+          "max_row": 35,
+          "max_col": 8,
+          "preview": [
+            "CƠ SỞ DỮ LIỆU CHUẨN - TÍNH TOÁN NGẮN MẠCH CÁP ĐIỆN LỰC (CYMCAP / IEC 60949)",
+            "Tham chiếu: IEC 60949 (Bảng I & II), IEC 60724, TCVN 10892 (IEC 60986), IEEE Std 575, DNV-RP-F401",
+            "BẢNG 1: HẰNG SỐ VẬT LIỆU KIM LOẠI (IEC 60949 - BẢNG I)"
+          ]
+        },
+        {
+          "name": "Conductor_SC",
+          "max_row": 24,
+          "max_col": 9,
+          "preview": [
+            "TÍNH TOÁN NGẮN MẠCH LÕI DẪN - ĐOẠN NHIỆT (CONDUCTOR ADIABATIC - IEC 60949)",
+            "Nhập thông số tại các ô nền vàng; hệ thống tự động tra cứu Data_Library và đánh giá ĐẠT / KHÔNG ĐẠT.",
+            "1. THÔNG SỐ ĐẦU VÀO & TRA CỨU TỰ ĐỘNG | 3. PHÂN TÍCH ĐỘ NHẠY THEO THỜI GIAN NGẮN MẠCH t (s)"
+          ]
+        },
+        {
+          "name": "Screen_Sheath_SC",
+          "max_row": 28,
+          "max_col": 9,
+          "preview": [
+            "TÍNH TOÁN NGẮN MẠCH MÀN CHẮN / VỎ / GIÁP - KHÔNG ĐOẠN NHIỆT (IEC 60949 MỤC 5 & 6)",
+            "Hỗ trợ cấu trúc Màn chắn sợi (Mục 5.3) và Băng đồng / Vỏ chì / Giáp tấm (Mục 6.1) kèm hệ số phân dòng IEEE 575.",
+            "1. THÔNG SỐ ĐẦU VÀO MÀN CHẮN / VỎ / GIÁP | 2. THÔNG SỐ TRA CỨU & KẾT QUẢ KHÔNG ĐOẠN NHIỆT"
+          ]
+        },
+        {
+          "name": "Submarine_3Core_Share",
+          "max_row": 23,
+          "max_col": 8,
+          "preview": [
+            "CHIA DÒNG NGẮN MẠCH CÁP NGẦM BIỂN 3 LÕI (DNV-RP-F401 & IEC 60949)",
+            "Phân bổ dòng chạm đất I_earth giữa cụm 3 màn chắn và lớp giáp sợi thép theo điện dẫn G = S / ρ20, kiểm tra nhiệt độ đồng",
+            "1. THÔNG SỐ SỰ CỐ & CẤU TRÚC CÁP NGẦM 3 LÕI | 2. PHÂN CHIA DÒNG & KIỂM TRA NHIỆT ĐỘ ĐỒNG THỜI"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "DONG TAI_CAP.xls",
+      "size_kb": 599.0,
+      "ext": ".xls",
+      "mapped_workbooks": [
+        "WB02",
+        "WB04"
+      ],
+      "sheets": [
+        {
+          "name": "Số liệu",
+          "max_row": 56,
+          "max_col": 22,
+          "preview": [
+            "48.9",
+            "Hệ thống | Kích thước | Đặc tính cáp | Cấu hình",
+            "1600.0 | Material of conductor | Cu"
+          ]
+        },
+        {
+          "name": "nhiệt trở",
+          "max_row": 61,
+          "max_col": 22,
+          "preview": [
+            "Tính toán nhiệt trở",
+            "1.Nhiệt trở T1 giữa dây dẫn và vỏ (dùng cho cáp lõi đơn) | ok",
+            "ρt(K.m/W) | t1(mm) | dc(mm) | T1"
+          ]
+        },
+        {
+          "name": "tổn thất",
+          "max_row": 78,
+          "max_col": 35,
+          "preview": [
+            "Tổn thất trong cáp",
+            "1.Điện trở 1 chiều | ok",
+            "Ro | a20 | θ | R'"
+          ]
+        },
+        {
+          "name": "Dòng tải",
+          "max_row": 15,
+          "max_col": 28,
+          "preview": [
+            "Dòng tải cho phép",
+            "n | R | Δθ | λ1 | λ2 | Wd",
+            "W/m | oC | W/m | K.m/W | K.m/W | K.m/W"
+          ]
+        },
+        {
+          "name": "Δθ",
+          "max_row": 26,
+          "max_col": 7,
+          "preview": []
+        },
+        {
+          "name": "bảng hệ số",
+          "max_row": 34,
+          "max_col": 7,
+          "preview": [
+            "Bảng 1: Điện trở suất và hệ số nhiệt độ của các chất",
+            "Chất | Điện trở suất ở 20 độ C (ohm.m) | a20",
+            "Dây dẫn"
+          ]
+        },
+        {
+          "name": "catalog",
+          "max_row": 26,
+          "max_col": 32,
+          "preview": [
+            "127/230(245)kV | catalog  LS vina",
+            "1.0 | 2.0 | 3.0 | 4.0 | 5.0 | 6.0",
+            "Tiết diện\n lõi | Dạng lõi | Đường kính\n lõi | Chiều dày \nmàn chắn lõi | Chiều dày \ncách diện | Chiều dày \nmàn chắn cách "
+          ]
+        },
+        {
+          "name": "I kinh nghiệm",
+          "max_row": 71,
+          "max_col": 34,
+          "preview": [
+            "DÒNG TẢI TÍNH TOÁN THEO KINH NGHIỆM",
+            "1. C¸p ®Æt trong èng, n»m ngang: | 2. C¸p ®Æt trong èng, trefoil:",
+            "1400.0 | 1600.0 | 2000.0 | 1400.0 | 1600.0"
+          ]
+        },
+        {
+          "name": "I ngắn mạch",
+          "max_row": 37,
+          "max_col": 10,
+          "preview": [
+            "Dòng ngắn mạch chịu đựng được được tính theo IEC 60949",
+            "Đối với dây dẫn",
+            "Lâi ®ång"
+          ]
+        },
+        {
+          "name": "điện áp cảm ứng",
+          "max_row": 11,
+          "max_col": 12,
+          "preview": [
+            "tam giac",
+            "f | w | m | I (A) | L (m) | s (m)",
+            "50.0 | 314.0 | 1.0 | 969.7414666003526 | 1.0 | 0.225"
+          ]
+        },
+        {
+          "name": "hệ số tương hỗ",
+          "max_row": 68,
+          "max_col": 20,
+          "preview": [
+            "TÍNH TOÁN HỆ SỐ HIỆU CHỈNH TƯƠNG HỖ F",
+            "TÍNH ĐẾN  ẢNH  HƯỞNG CỦA CÁC SỢI CÁP VỚI NHAU",
+            "1 mạch | x1 | y1 | x2 | y2 | x3"
+          ]
+        },
+        {
+          "name": "xuất số liệu",
+          "max_row": 210,
+          "max_col": 11,
+          "preview": [
+            "PHỤ LỤC TÍNH TOÁN DÒNG TẢI",
+            "Đoạn tuyến trong ống chôn dưới đất",
+            "SỐ LIỆU ĐẦU VÀO"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "earthing caculation (1).xls",
+      "size_kb": 645.5,
+      "ext": ".xls",
+      "mapped_workbooks": [
+        "WB08"
+      ],
+      "sheets": [
+        {
+          "name": "Basic Input",
+          "max_row": 159,
+          "max_col": 31,
+          "preview": [
+            "CHÖÔNG TRÌNH PHAÂN TÍCH HEÄ THOÁNG LÖÔÙI NOÁI ÑAÁT CHO MOÂ HÌNH ÑAÁT HAI LÔÙP"
+          ]
+        },
+        {
+          "name": "Print_doc",
+          "max_row": 322,
+          "max_col": 26,
+          "preview": [
+            "<<unlocked (Item holder)",
+            "<<locked",
+            "B | =Page break"
+          ]
+        },
+        {
+          "name": "Page 1",
+          "max_row": 58,
+          "max_col": 10,
+          "preview": [
+            "Reference drawings: | Identification: | Information:"
+          ]
+        },
+        {
+          "name": "Print page",
+          "max_row": 0,
+          "max_col": 0,
+          "preview": []
+        },
+        {
+          "name": "00000000",
+          "max_row": 0,
+          "max_col": 0,
+          "preview": []
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "File tinh toan cap ngam bo tri tam giac (ổn định động và ngắn mạch).xlsx",
+      "size_kb": 1108.6,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB02",
+        "WB03"
+      ],
+      "sheets": [
+        {
+          "name": "TieT dien cap tiep dia",
+          "max_row": 28,
+          "max_col": 13,
+          "preview": [
+            "PL9: TÍNH TOÁN TIẾT DIỆN DÂY NỐI ĐẤT",
+            "Đây là bảng tính toán dòng ngắn mạch của lõi dẫn cho cáp 240mm2. Dòng ngắn mạch được tính theo tiêu chuẩn IEC 60949",
+            "= | 42.22840225087693 | kA"
+          ]
+        },
+        {
+          "name": "DÒNG MANG TẢI 1000",
+          "max_row": 357,
+          "max_col": 13,
+          "preview": [
+            "PL3: TÍNH KHẢ NĂNG TẢI CÁP Cu/XLPE 1.000mm2",
+            "1.1. Thông số đầu vào",
+            "Tiết diện cáp | 1200 | mm2"
+          ]
+        },
+        {
+          "name": "DÒNG MANG TẢI",
+          "max_row": 356,
+          "max_col": 13,
+          "preview": [
+            "PL3: TÍNH KHẢ NĂNG TẢI CÁP Cu/XLPE 70mm2",
+            "1.1. Thông số đầu vào",
+            "Tiết diện cáp | 300 | mm2"
+          ]
+        },
+        {
+          "name": "DMT CAP NGAM 800",
+          "max_row": 356,
+          "max_col": 13,
+          "preview": [
+            "PL3: TÍNH KHẢ NĂNG TẢI CÁP Cu/XLPE 800mm2",
+            "1.1. Thông số đầu vào",
+            "Tiết diện cáp | 800 | mm2"
+          ]
+        },
+        {
+          "name": "ĐIỆN ÁP CẢM ỨNG",
+          "max_row": 69,
+          "max_col": 13,
+          "preview": [
+            "BẢNG TÍNH TOÁN ĐIỆN ÁP CẢM ỨNG VỎ BỌC",
+            "Cáp điện lực 110kV 1x1200mm2 cách điện XLPE",
+            "1. Tiêu chuẩn áp dụng: | ANSI / IEEE Std.575, 2014"
+          ]
+        },
+        {
+          "name": "DÒNG NGẮN MẠCH LÕI DẪN",
+          "max_row": 28,
+          "max_col": 13,
+          "preview": [
+            "PL5: TÍNH TOÁN DÒNG NGẮN MẠCH LÕI CÁP",
+            "Dòng ngắn mạch trên lõi cáp áp dụng theo IEC 60949, công thức tính:",
+            "Trong đó:"
+          ]
+        },
+        {
+          "name": "DÒNG NGẮN MẠCH MÀN CHẮN KIM ẠI",
+          "max_row": 29,
+          "max_col": 13,
+          "preview": [
+            "PL 6: TÍNH TOÁN DÒNG NGẮN MẠCH MÀN CHẮN KIM LOẠI",
+            "Dòng ngắn mạch trên màn chắn kim loại áp dụng theo IEC 60949, công thức tính:",
+            "Trong đó:"
+          ]
+        },
+        {
+          "name": "TỔN HAO",
+          "max_row": 17,
+          "max_col": 11,
+          "preview": [
+            "PL7: BẢNG TÍNH TỔN HAO TRÊN CÁP",
+            "1, Tổn hao trên cáp",
+            "1.1. Tổn hao của lõi dẫn trên pha (WC)"
+          ]
+        },
+        {
+          "name": "IEC 62087-1-1",
+          "max_row": 91,
+          "max_col": 5,
+          "preview": [
+            "Bảng 1 – Điện trở suất và các hệ số nhiệt độ của kim loại được sử dụng",
+            "Nguyên liệu | Điện trở suất (ρ) ohm.m tại 200C | Hệ số nhiệt độ (α20) trên K tại 200C",
+            "a. Các dây dẫn"
+          ]
+        },
+        {
+          "name": "TIEP DIA",
+          "max_row": 28,
+          "max_col": 12,
+          "preview": [
+            "PL8: TÍNH TOÁN TIẾP ĐỊA HẦM CÁP",
+            "Điện trở nối đất vỏ cáp kim loại cáp ngầm tại hầm nối áp dụng theo Quy chuẩn quốc gia về kỹ thuật điện QCVN QTĐ-5:2009/B",
+            "- Theo số liệu điện trở suất tham khảo như sau:"
+          ]
+        },
+        {
+          "name": "IEC 62087-2-1",
+          "max_row": 65,
+          "max_col": 5,
+          "preview": [
+            "Bảng 1: Điện trở suất nhiệt của các nguyên liệu",
+            "Nguyên liệu | Điện trở suất nhiệt (ρT)",
+            "Km/W"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "Kiem tra ton that dien ap thêm TT công suất - Chuẩn xác.xlsx",
+      "size_kb": 34.5,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB06"
+      ],
+      "sheets": [
+        {
+          "name": "Input",
+          "max_row": 51,
+          "max_col": 14,
+          "preview": [
+            "r0 các loại dây nhôm thông dụng",
+            "Loại dây | r0 ở 20 độ (Ohm/km) | r0 ở 90 độ (Ohm/km) với hệ số nhiệt điện trở vật liệu nhôm (0.0004) lấy theo sách Trần ",
+            "AC50/8 | 0.595 | 0.61166 | 0.7744282 | 0.6789247499999999"
+          ]
+        },
+        {
+          "name": "So do noi dien",
+          "max_row": 146,
+          "max_col": 32,
+          "preview": [
+            "ΔQ (kVA) | 5.516068222717183 | ΔQ (kVA) | 47.463842846636226",
+            "1 | ΔP (kW) | 4.387751379741648 | 2 | ΔP (kW) | 37.75507001173046",
+            "Loại dây = | ACSR-120/19 | Loại dây = | ACSR-120/19"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "MoHinh_PTKKT_DPPA_6_CauHinh_IRR_FIRR_EIRR.xlsx",
+      "size_kb": 112.7,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB10"
+      ],
+      "sheets": [
+        {
+          "name": "TongHop_SoSanh",
+          "max_row": 23,
+          "max_col": 9,
+          "preview": [
+            "BẢNG TỔNG HỢP SO SÁNH 6 MÔ HÌNH ĐẦU TƯ NLTT THEO CƠ CHẾ DPPA (IRR / FIRR / EIRR)",
+            "Quy mô chuẩn hóa 50 MW cho từng cấu hình | Tham chiếu Luật Điện lực 61/2024/QH15, Thông tư 12/2025/TT-BCT & Cơ chế DPPA",
+            "STT | Chỉ tiêu so sánh | Đơn vị | 1. Only Wind\n(50 MW) | 2. Only Solar\n(50 MWp) | 3. Wind + Solar\n(30+20 MW)"
+          ]
+        },
+        {
+          "name": "HuongDan_GiaiThich",
+          "max_row": 9,
+          "max_col": 4,
+          "preview": [
+            "GIẢI THÍCH PHƯƠNG PHÁP LUẬN TÍNH IRR / FIRR / EIRR & BỘ THÔNG SỐ ĐẦU VÀO 6 BÀI TOÁN DPPA",
+            "Mục | Chủ đề / Chỉ tiêu | Công thức & Nguyên tắc chuẩn ngành | Áp dụng cho 6 mô hình DPPA trong Workbook",
+            "1 | Khung pháp lý & Tiêu chuẩn áp dụng | Không có QCVN quy định tính IRR/FIRR/EIRR. Phương pháp tính tuân thủ: Luật Điện"
+          ]
+        },
+        {
+          "name": "Case1_Wind",
+          "max_row": 68,
+          "max_col": 26,
+          "preview": [
+            "MÔ HÌNH PHÂN TÍCH KINH TẾ - TÀI CHÍNH DỰ ÁN DPPA: ONLY WIND FARM (50 MW)",
+            "Mô tả bài toán: Nhà máy điện gió trên bờ 50 MW bán điện trực tiếp theo cơ chế DPPA (khách hàng tiêu thụ lớn tại KCN). | ",
+            "I. BỘ THÔNG SỐ ĐẦU VÀO KỸ THUẬT & THƯƠNG MẠI (DPPA) | II. CẤU TRÚC VỐN, TÍN DỤNG, THUẾ & SUẤT CHIẾT KHẤU | III. KẾT QUẢ "
+          ]
+        },
+        {
+          "name": "Case2_Solar",
+          "max_row": 68,
+          "max_col": 26,
+          "preview": [
+            "MÔ HÌNH PHÂN TÍCH KINH TẾ - TÀI CHÍNH DỰ ÁN DPPA: ONLY SOLAR FARM (50 MWP)",
+            "Mô tả bài toán: Nhà máy điện mặt trời mặt đất 50 MWp bán điện trực tiếp DPPA cho khách hàng sản xuất/thương mại. | Tham ",
+            "I. BỘ THÔNG SỐ ĐẦU VÀO KỸ THUẬT & THƯƠNG MẠI (DPPA) | II. CẤU TRÚC VỐN, TÍN DỤNG, THUẾ & SUẤT CHIẾT KHẤU | III. KẾT QUẢ "
+          ]
+        },
+        {
+          "name": "Case3_Wind_Solar",
+          "max_row": 68,
+          "max_col": 26,
+          "preview": [
+            "MÔ HÌNH PHÂN TÍCH KINH TẾ - TÀI CHÍNH DỰ ÁN DPPA: WIND + SOLAR HYBRID (30MW + 20MWP)",
+            "Mô tả bài toán: Tổ hợp điện gió 30 MW + điện mặt trời 20 MWp dùng chung hạ tầng đấu nối, bù trừ biểu đồ phát ngày/đêm. |",
+            "I. BỘ THÔNG SỐ ĐẦU VÀO KỸ THUẬT & THƯƠNG MẠI (DPPA) | II. CẤU TRÚC VỐN, TÍN DỤNG, THUẾ & SUẤT CHIẾT KHẤU | III. KẾT QUẢ "
+          ]
+        },
+        {
+          "name": "Case4_Solar_BESS",
+          "max_row": 68,
+          "max_col": 26,
+          "preview": [
+            "MÔ HÌNH PHÂN TÍCH KINH TẾ - TÀI CHÍNH DỰ ÁN DPPA: SOLAR + BESS (50MWP + 25MWH)",
+            "Mô tả bài toán: Điện mặt trời 50 MWp kết hợp BESS 12.5 MW / 25 MWh (2h) dịch chuyển điện giờ trưa sang giờ cao điểm tối.",
+            "I. BỘ THÔNG SỐ ĐẦU VÀO KỸ THUẬT & THƯƠNG MẠI (DPPA) | II. CẤU TRÚC VỐN, TÍN DỤNG, THUẾ & SUẤT CHIẾT KHẤU | III. KẾT QUẢ "
+          ]
+        },
+        {
+          "name": "Case5_W_S_BESS",
+          "max_row": 68,
+          "max_col": 26,
+          "preview": [
+            "MÔ HÌNH PHÂN TÍCH KINH TẾ - TÀI CHÍNH DỰ ÁN DPPA: WIND + SOLAR + BESS (30+20MW + 20MWH)",
+            "Mô tả bài toán: Tổ hợp tích hợp Điện gió 30 MW + ĐMT 20 MWp + BESS 10 MW / 20 MWh tối ưu phủ tải DPPA 24/7. | Tham chiếu",
+            "I. BỘ THÔNG SỐ ĐẦU VÀO KỸ THUẬT & THƯƠNG MẠI (DPPA) | II. CẤU TRÚC VỐN, TÍN DỤNG, THUẾ & SUẤT CHIẾT KHẤU | III. KẾT QUẢ "
+          ]
+        },
+        {
+          "name": "Case6_Wind_BESS",
+          "max_row": 68,
+          "max_col": 26,
+          "preview": [
+            "MÔ HÌNH PHÂN TÍCH KINH TẾ - TÀI CHÍNH DỰ ÁN DPPA: WIND + BESS (50MW + 25MWH)",
+            "Mô tả bài toán: Điện gió 50 MW kết hợp BESS 12.5 MW / 25 MWh san bằng biến động gió ngắn hạn và dịch chuyển giờ thấp điể",
+            "I. BỘ THÔNG SỐ ĐẦU VÀO KỸ THUẬT & THƯƠNG MẠI (DPPA) | II. CẤU TRÚC VỐN, TÍN DỤNG, THUẾ & SUẤT CHIẾT KHẤU | III. KẾT QUẢ "
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "Tinh toan noi dat_dc - 20.6.23.xls",
+      "size_kb": 603.0,
+      "ext": ".xls",
+      "mapped_workbooks": [
+        "WB08"
+      ],
+      "sheets": [
+        {
+          "name": "Tong hop",
+          "max_row": 19,
+          "max_col": 12,
+          "preview": [
+            "Điện trở lưới trong trạm | 0.25379050511527806",
+            "Điện trở tia | 8.63779293542694",
+            "Điện trở hệ lưới + tia nối đất bổ sung | 0.24654661870096575 | 4.0 | 1.8340978593272168"
+          ]
+        },
+        {
+          "name": "LUOI ",
+          "max_row": 200,
+          "max_col": 25,
+          "preview": [
+            "TÍNH TOAÙN ÑIEÄN TRÔÛ CUÛA HEÄ THOÁNG NOÁI ÑAÁT",
+            "A. Tính toán lưới nối đất trong trạm.",
+            "1. Thuyết minh:"
+          ]
+        },
+        {
+          "name": "00000000",
+          "max_row": 0,
+          "max_col": 0,
+          "preview": []
+        },
+        {
+          "name": "tia noi dat",
+          "max_row": 20,
+          "max_col": 4,
+          "preview": [
+            "I | Thông số đầu vào",
+            "1.0 | Điện trở suất ρ | 1015.856",
+            "2.0 | Chiều dài cực điện cực L | 300.0 | m"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "Tinh_Toan_Duong_Day_TongHop_BieuDo_IEEE_IEC_QCVN.xlsx",
+      "size_kb": 62.9,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB09"
+      ],
+      "sheets": [
+        {
+          "name": "0_TongHop_RaSoat",
+          "max_row": 30,
+          "max_col": 10,
+          "preview": [
+            "BẢNG TỔNG HỢP TÍNH TOÁN, NỘI SUY & BIỂU ĐỒ ĐƯỜNG DÂY TẢI ĐIỆN (IEEE / IEC / QCVN)",
+            "Mẫu tính toán chuẩn áp dụng cho mọi dự án (22 – 500 kV) | Hồ sơ tham chiếu & rà soát: Nhà máy điện gió Thăng Hưng (Q2.2 ",
+            "THÔNG TIN DỰ ÁN & HƯỚNG DẪN ÁP DỤNG CHO DỰ ÁN BẤT KỲ TRONG TƯƠNG LAI"
+          ]
+        },
+        {
+          "name": "1_KhaNangTai_PhatNong",
+          "max_row": 57,
+          "max_col": 10,
+          "preview": [
+            "1. TÍNH TOÁN KHẢ NĂNG TẢI DÂY DẪN THEO ĐIỀU KIỆN PHÁT NÓNG (QCVN 26:2025/BCT & IEEE Std 738)",
+            "Kiểm tra Phụ lục 1 (Trang 94–95) + Nội suy tự động λ(T_film) + Phân tích độ nhạy tốc độ gió + 2 Biểu đồ tương quan (22 –",
+            "A. THÔNG SỐ MÔI TRƯỜNG & HẰNG SỐ VẬT LÝ (Ô XANH: NHẬP LIỆU CHO DỰ ÁN MỚI | TỰ ĐỘNG NỘI SUY λ_kk)"
+          ]
+        },
+        {
+          "name": "2_NganMach_DayChongSet",
+          "max_row": 33,
+          "max_col": 12,
+          "preview": [
+            "2. TÍNH TOÁN KHẢ NĂNG CHỊU DÒNG NGẮN MẠCH DÂY CHỐNG SÉT / OPGW (QCVN 26:2025 / IEC 60949 / IEEE 80)",
+            "Rà soát Phụ lục 2 (Trang 96) + Tính giải tích K (IEC 60949) + Đường cong ổn định nhiệt I_cp(t) + 2 Biểu đồ tương quan (2",
+            "A. RÀ SOÁT OPGW-57 DỰ ÁN THĂNG HƯNG (35 kV) THEO CÁC KỊCH BẢN THỜI GIAN CẮT TRONG HỒ SƠ"
+          ]
+        },
+        {
+          "name": "3_UngSuat_DoVong",
+          "max_row": 40,
+          "max_col": 15,
+          "preview": [
+            "3. TÍNH NỘI SUY TẢI TRỌNG GIÓ, ỨNG SUẤT & ĐỘ VÕNG DÂY DẪN / OPGW (QCVN 26:2025 & TCVN 2737:2023)",
+            "Chọn Địa hình A/B/C → Tự động nội suy k(z), α_w(Q), Cx(d) → Giải phương trình bậc 3 chính xác (Cardano) + 2 Biểu đồ Độ v",
+            "A. THÔNG SỐ KHÍ HẬU & TỰ ĐỘNG NỘI SUY TẢI TRỌNG GIÓ THEO ĐỘ CAO H_qđ & ĐỊA HÌNH (A/B/C)"
+          ]
+        },
+        {
+          "name": "4_CachDien_PhuKien",
+          "max_row": 25,
+          "max_col": 13,
+          "preview": [
+            "4. TÍNH CHỌN CÁCH ĐIỆN & PHỤ KIỆN ĐƯỜNG DÂY (IEC 60305 / IEC 60815 / QCVN 26:2025/BCT)",
+            "Tính số bát sứ (22 – 500 kV, 4 mức nhiễm bẩn) + Rà soát tải trọng phụ kiện cột BTLT / Cột thép (Trang 103–107) + 2 Biểu ",
+            "A. TÍNH CHỌN SỐ BÁT CÁCH ĐIỆN & KIỂM TRA QUÁ ĐIỆN ÁP ĐÓNG CẮT (22 kV – 500 kV | IEC 60305 / 60815)"
+          ]
+        },
+        {
+          "name": "5_NoiDat_DuongDay",
+          "max_row": 43,
+          "max_col": 12,
+          "preview": [
+            "5. TÍNH TOÁN NỐI ĐẤT ĐƯỜNG DÂY TẢI ĐIỆN (QCVN 26:2025/BCT / IEEE Std 80 / IEC 62305)",
+            "Rà soát TĐ4x30HC-4 (Trang 108) + Nội suy tự động μ(n) + Hiệu quả hóa chất San-Earth theo ρ (100 – 5000 Ω·m) + 2 Biểu đồ ",
+            "A. RÀ SOÁT CHI TIẾT HỆ THỐNG NỐI ĐẤT DỰ ÁN THĂNG HƯNG — TĐ4x30HC-4 (ρ = 500 Ω·m, SAN-EARTH)"
+          ]
+        },
+        {
+          "name": "6_TraCuu_NoiSuy",
+          "max_row": 41,
+          "max_col": 11,
+          "preview": [
+            "6. BẢNG TRA CỨU TIÊU CHUẨN & CƠ SỞ DỮ LIỆU NỘI SUY TỰ ĐỘNG (IEEE / IEC / QCVN)",
+            "Cơ sở dữ liệu chuẩn để các sheet 1–5 nội suy tuyến tính tự động (INDEX/MATCH) theo TCVN 2737:2023, QCVN 26:2025/BCT, IEE",
+            "1. THÔNG SỐ DÂY DẪN NHÔM LÕI THÉP (ACSR - IEC 61089 / TCVN 5064)"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "TR & Cable Ohmic loss cal_ĐB1 solar_ (version 1).xlsx",
+      "size_kb": 34.4,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB06"
+      ],
+      "sheets": [
+        {
+          "name": "HV Loss",
+          "max_row": 2,
+          "max_col": 24,
+          "preview": [
+            "Circuit # | From | To | Capacity | Voltage (V) | Current (A)",
+            "HV Loss | 161kV Tatung Substation | 161kV Tie-in | 68850 | 161000 | 249.39184411635446"
+          ]
+        },
+        {
+          "name": "DC loss",
+          "max_row": 20,
+          "max_col": 15,
+          "preview": [
+            "Manufacturer | URE | PV MODULE [PER STRING] | 28 | Sheets",
+            "Model No. | D2K340H7A | STRING [PER COMBINER BOX] | 28 | Strings",
+            "Rated Maximum Power： Pmp [W]※ | 340 | VOLTAGE [PER STRING/ARRAY] | 940.8000000000001 | V"
+          ]
+        },
+        {
+          "name": "AC loss",
+          "max_row": 30,
+          "max_col": 28,
+          "preview": [
+            "Circuit # | From | To | Capacity | Voltage (V) | Current (A)",
+            "Circuit 1 | 161kV Substation | TPB-03 | 8800 | 22800 | 225.08782424546817",
+            "TPB-03 | TPB-04 | 4400 | 22800 | 112.54391212273408 | Cu"
+          ]
+        },
+        {
+          "name": "Transformer loss (STC)",
+          "max_row": 47,
+          "max_col": 12,
+          "preview": [
+            "San Gu Chi Solar Power Plant Project",
+            "Job code: 0-8473",
+            "TRANSFORMER LOSS CALCULATION BASED ON STC | Note: | Required to fill in"
+          ]
+        },
+        {
+          "name": "Transformer loss (Ave load)",
+          "max_row": 47,
+          "max_col": 12,
+          "preview": [
+            "San Gu Chi Solar Power Plant Project",
+            "Job code: 0-8473",
+            "TRANSFORMER LOSS CALCULATION BASED ON AVERAGE LOAD | Note: | Required to fill in"
+          ]
+        },
+        {
+          "name": "cable_resistance",
+          "max_row": 31,
+          "max_col": 9,
+          "preview": [
+            "Nominal cross-sectional area (mm2) | Class 2 Copper Maximum resistance of conductor at 20deg.C (Ohm/km) | Class 2 Alumin",
+            "0.5 | 36.7 | 40.1",
+            "0.75 | 24.8 | 26.7"
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "filename": "Tính TT điện áp, TT công suất ĐZ 33kV - chuẩn xác.xlsx",
+      "size_kb": 6657.9,
+      "ext": ".xlsx",
+      "mapped_workbooks": [
+        "WB01"
+      ],
+      "sheets": [
+        {
+          "name": "Tổn thất Hòn Trâu 66",
+          "max_row": 67,
+          "max_col": 16372,
+          "preview": [
+            "BẢNG TÍNH TỔN THẤT ĐIỆN ÁP VÀ KHẢ NĂNG MANG TẢI ĐZ 35KV NHÀ MÁY ĐIỆN GIÓ HÒN TRÂU",
+            "STT | From | To | Chiều dài tuyến (m) | Chiều dài cáp | Dòng mang tải tính toán (A)",
+            "Mô tả | số sợi 1 pha | tiết diện | R (Ω/km) | X (Ω/km)"
+          ]
+        },
+        {
+          "name": "Tổn thất Hòn Trâu 35",
+          "max_row": 67,
+          "max_col": 16372,
+          "preview": [
+            "BẢNG TÍNH TỔN THẤT ĐIỆN ÁP VÀ KHẢ NĂNG MANG TẢI ĐZ 35KV NHÀ MÁY ĐIỆN GIÓ HÒN TRÂU",
+            "STT | From | To | Chiều dài tuyến (m) | Chiều dài cáp | Dòng mang tải tính toán (A)",
+            "Mô tả | số sợi 1 pha | tiết diện | R (Ω/km) | X (Ω/km)"
+          ]
+        },
+        {
+          "name": "Drop voltage (2)",
+          "max_row": 65,
+          "max_col": 16372,
+          "preview": [
+            "BẢNG TÍNH TỔN THẤT ĐIỆN ÁP VÀ KHẢ NĂNG MANG TẢI ĐZ 35KV NHÀ MÁY ĐIỆN GIÓ THĂNG HƯNG GĐ2",
+            "STT | From | To | Chiều dài tuyến (m) | Chiều dài cáp | Dòng mang tải tính toán (A)",
+            "Mô tả | số sợi 1 pha | tiết diện | R (Ω/km) | X (Ω/km)"
+          ]
+        },
+        {
+          "name": "Drop voltage",
+          "max_row": 67,
+          "max_col": 16372,
+          "preview": [
+            "BẢNG TÍNH TỔN THẤT ĐIỆN ÁP VÀ KHẢ NĂNG MANG TẢI ĐZ 35KV NHÀ MÁY ĐIỆN GIÓ THĂNG HƯNG",
+            "STT | From | To | Chiều dài tuyến (m) | Chiều dài cáp | Dòng mang tải tính toán (A)",
+            "Mô tả | số sợi 1 pha | tiết diện | R (Ω/km) | X (Ω/km)"
+          ]
+        },
+        {
+          "name": "Công thức",
+          "max_row": 2,
+          "max_col": 9,
+          "preview": [
+            "TÍNH TOÁN TỔN THẤT ĐIỆN ÁP",
+            "3.1 Applied formula"
+          ]
+        },
+        {
+          "name": "Data",
+          "max_row": 63,
+          "max_col": 30,
+          "preview": [
+            "1 | 2 | 3 | 4 | 5 | 6",
+            "Mã hiệu | Kết cấu | Đường kính gần đúng | Khối lượng tổng gần đúng | Điện trở 1 chiều lớn nhất 20oC | Lực kéo đứt nhỏ nh",
+            "Nhôm/Đồng | Thép mạ | sợi nhôm | DA | Sợi thép | DS"
+          ]
+        }
+      ],
+      "error": null
+    }
+  ],
+  "catalog_files": [
+    {
+      "filename": "10.1Catalogue HV cable.pdf",
+      "manufacturer": "Generic / OEM",
+      "is_submarine": false,
+      "voltages": [
+        "22 kV",
+        "35 kV"
+      ],
+      "pages": 0,
+      "size_mb": 7.44,
+      "sections_mm2": []
+    },
+    {
+      "filename": "66kV and 35kV submarine cable specs for referene to Vinenergy project 400MW - Ky Anh Wind Power.pdf",
+      "manufacturer": "Generic / OEM",
+      "is_submarine": true,
+      "voltages": [
+        "66 kV",
+        "35 kV"
+      ],
+      "pages": 20,
+      "size_mb": 0.58,
+      "sections_mm2": []
+    },
+    {
+      "filename": "66kV submarine cable and landing cable specification_translated_vie.pdf",
+      "manufacturer": "Generic / OEM",
+      "is_submarine": true,
+      "voltages": [
+        "66 kV"
+      ],
+      "pages": 16,
+      "size_mb": 0.49,
+      "sections_mm2": []
+    },
+    {
+      "filename": "Cadivi -  Cáp hạ thế.pdf",
+      "manufacturer": "Cadivi",
+      "is_submarine": false,
+      "voltages": [
+        "0.6/1 kV"
+      ],
+      "pages": 86,
+      "size_mb": 31.04,
+      "sections_mm2": [
+        150,
+        185,
+        240,
+        400,
+        630,
+        800
+      ]
+    },
+    {
+      "filename": "Cadivi - Cáp chống cháy.pdf",
+      "manufacturer": "Cadivi",
+      "is_submarine": false,
+      "voltages": [
+        "0.6/1 kV"
+      ],
+      "pages": 56,
+      "size_mb": 13.56,
+      "sections_mm2": [
+        300
+      ]
+    },
+    {
+      "filename": "Calculation on 35kV Submarine Cable Selection.pdf",
+      "manufacturer": "Generic / OEM",
+      "is_submarine": true,
+      "voltages": [
+        "35 kV"
+      ],
+      "pages": 12,
+      "size_mb": 0.89,
+      "sections_mm2": [
+        95,
+        120,
+        240,
+        300,
+        400
+      ]
+    },
+    {
+      "filename": "Catalogue Cap trung the.pdf",
+      "manufacturer": "Generic / OEM",
+      "is_submarine": false,
+      "voltages": [
+        "22 kV",
+        "35 kV"
+      ],
+      "pages": 56,
+      "size_mb": 93.85,
+      "sections_mm2": []
+    },
+    {
+      "filename": "catalogue-day-cap-dien-ha-the-trung-the-ls-vina.pdf",
+      "manufacturer": "LS VINA / LS Cable",
+      "is_submarine": false,
+      "voltages": [
+        "22 kV",
+        "35 kV"
+      ],
+      "pages": 28,
+      "size_mb": 10.47,
+      "sections_mm2": []
+    },
+    {
+      "filename": "catalouge-cap-dien-ha-the-trung-the-ls-vina-daiphong.pdf",
+      "manufacturer": "LS VINA / LS Cable",
+      "is_submarine": false,
+      "voltages": [
+        "22 kV",
+        "35 kV"
+      ],
+      "pages": 60,
+      "size_mb": 12.16,
+      "sections_mm2": []
+    },
+    {
+      "filename": "Hengtong Submarine Power Cables.pdf",
+      "manufacturer": "Hengtong",
+      "is_submarine": true,
+      "voltages": [
+        "35 kV",
+        "66 kV"
+      ],
+      "pages": 21,
+      "size_mb": 12.52,
+      "sections_mm2": []
+    },
+    {
+      "filename": "Kbelectric- Cap ngan bien LS VINA - Submarine Cable.pdf",
+      "manufacturer": "LS VINA / LS Cable",
+      "is_submarine": true,
+      "voltages": [
+        "500 kV",
+        "10 kV",
+        "15 kV"
+      ],
+      "pages": 16,
+      "size_mb": 1.64,
+      "sections_mm2": [
+        630
+      ]
+    },
+    {
+      "filename": "LS submarine cable solutions catalogue.pdf",
+      "manufacturer": "LS VINA / LS Cable",
+      "is_submarine": true,
+      "voltages": [
+        "35 kV",
+        "66 kV"
+      ],
+      "pages": 0,
+      "size_mb": 1.35,
+      "sections_mm2": []
+    },
+    {
+      "filename": "LS-VINA MV-LV Catalog 2022 - 11.09.24.pdf",
+      "manufacturer": "LS VINA / LS Cable",
+      "is_submarine": false,
+      "voltages": [
+        "22 kV",
+        "35 kV"
+      ],
+      "pages": 28,
+      "size_mb": 27.1,
+      "sections_mm2": []
+    },
+    {
+      "filename": "LSCNS Medium Voltage Submarine Cable.pdf",
+      "manufacturer": "LS VINA / LS Cable",
+      "is_submarine": true,
+      "voltages": [
+        "500 kV",
+        "10 kV",
+        "15 kV"
+      ],
+      "pages": 16,
+      "size_mb": 1.64,
+      "sections_mm2": [
+        630
+      ]
+    },
+    {
+      "filename": "LSCNS submarine cable broucher.pdf",
+      "manufacturer": "LS VINA / LS Cable",
+      "is_submarine": true,
+      "voltages": [
+        "35 kV",
+        "66 kV"
+      ],
+      "pages": 8,
+      "size_mb": 2.14,
+      "sections_mm2": []
+    },
+    {
+      "filename": "LSVINA HV Catalogue 2020.pdf",
+      "manufacturer": "LS VINA / LS Cable",
+      "is_submarine": false,
+      "voltages": [
+        "22 kV",
+        "35 kV"
+      ],
+      "pages": 0,
+      "size_mb": 10.8,
+      "sections_mm2": []
+    },
+    {
+      "filename": "medium voltage taihan cable.pdf",
+      "manufacturer": "Taihan",
+      "is_submarine": false,
+      "voltages": [
+        "22 kV",
+        "35 kV"
+      ],
+      "pages": 76,
+      "size_mb": 14.92,
+      "sections_mm2": []
+    },
+    {
+      "filename": "Nexans submarine brochure.pdf",
+      "manufacturer": "Nexans",
+      "is_submarine": true,
+      "voltages": [
+        "35 kV",
+        "66 kV"
+      ],
+      "pages": 9,
+      "size_mb": 0.88,
+      "sections_mm2": []
+    },
+    {
+      "filename": "Nexans submarine introduction.pdf",
+      "manufacturer": "Nexans",
+      "is_submarine": true,
+      "voltages": [
+        "35 kV",
+        "66 kV"
+      ],
+      "pages": 9,
+      "size_mb": 0.88,
+      "sections_mm2": []
+    },
+    {
+      "filename": "PPL-13-104-SE-DR(2) 0 - CNP1 submarine cable technical datasheet.pdf",
+      "manufacturer": "Generic / OEM",
+      "is_submarine": true,
+      "voltages": [
+        "35 kV",
+        "66 kV"
+      ],
+      "pages": 5,
+      "size_mb": 0.18,
+      "sections_mm2": [
+        1600
+      ]
+    },
+    {
+      "filename": "PPL-13-104-SE-DR(4).1 - CNP1 fibers and fiber optic cable technical datasheet.pdf",
+      "manufacturer": "Generic / OEM",
+      "is_submarine": false,
+      "voltages": [
+        "22 kV",
+        "35 kV"
+      ],
+      "pages": 6,
+      "size_mb": 0.7,
+      "sections_mm2": []
+    },
+    {
+      "filename": "Prysmian Submarine.pdf",
+      "manufacturer": "Prysmian",
+      "is_submarine": true,
+      "voltages": [
+        "110 kV",
+        "220 kV",
+        "500 kV"
+      ],
+      "pages": 6,
+      "size_mb": 3.45,
+      "sections_mm2": []
+    },
+    {
+      "filename": "Submarine cable catalog ZTT.pdf",
+      "manufacturer": "ZTT",
+      "is_submarine": true,
+      "voltages": [
+        "35 kV",
+        "66 kV"
+      ],
+      "pages": 36,
+      "size_mb": 2.41,
+      "sections_mm2": []
+    },
+    {
+      "filename": "Submarine-Hellenic Cables Brochure.pdf",
+      "manufacturer": "Hellenic Cables",
+      "is_submarine": true,
+      "voltages": [
+        "33 kV",
+        "66 kV",
+        "220 kV"
+      ],
+      "pages": 12,
+      "size_mb": 1.3,
+      "sections_mm2": []
+    },
+    {
+      "filename": "Voksel submarine cable.pdf",
+      "manufacturer": "Voksel",
+      "is_submarine": true,
+      "voltages": [
+        "35 kV",
+        "66 kV"
+      ],
+      "pages": 32,
+      "size_mb": 3.14,
+      "sections_mm2": []
+    },
+    {
+      "filename": "xlpe-submarine-cable-systems-2gm5007.pdf",
+      "manufacturer": "ABB / NKT",
+      "is_submarine": true,
+      "voltages": [
+        "220 kV",
+        "10 kV",
+        "24 kV"
+      ],
+      "pages": 12,
+      "size_mb": 0.2,
+      "sections_mm2": [
+        1000
+      ]
+    },
+    {
+      "filename": "XM2511150012-1_0_2Technical Specification for Submarine Cable.pdf",
+      "manufacturer": "Generic / OEM",
+      "is_submarine": true,
+      "voltages": [
+        "66 kV"
+      ],
+      "pages": 16,
+      "size_mb": 0.3,
+      "sections_mm2": [
+        150,
+        400,
+        800
+      ]
+    },
+    {
+      "filename": "ZTT submarine cable catalogue.pdf",
+      "manufacturer": "ZTT",
+      "is_submarine": true,
+      "voltages": [
+        "110 kV",
+        "500 kV",
+        "220 kV"
+      ],
+      "pages": 27,
+      "size_mb": 3.26,
+      "sections_mm2": []
+    }
+  ],
+  "standards": [
+    {
+      "filename": "3 DNVGL-ST-0359 Subsea power cables for wind power plants.pdf",
+      "code": "DNVGL-ST-0359",
+      "pages": 40,
+      "size_mb": 0.41
+    },
+    {
+      "filename": "ANALYSIS OF THE INFLUENCE OF DIFFERENT INSTALLATION CONDITIONS ON AMPACITY OF HVDC SUBMARINE POWER CABLES BY USING CYMCAP SOFTWARE (1).pdf",
+      "code": "Tiêu chuẩn / Quy chuẩn",
+      "pages": 11,
+      "size_mb": 1.38
+    },
+    {
+      "filename": "Circular-05-2025-TT-BCT.pdf",
+      "code": "TT 05/2025/TT-BCT",
+      "pages": 203,
+      "size_mb": 4.23
+    },
+    {
+      "filename": "QCVN 26-2025_Ky thuat dien - He thong luoi dien (3).pdf",
+      "code": "QCVN 26:2025/BCT",
+      "pages": 295,
+      "size_mb": 4.03
+    },
+    {
+      "filename": "QCVN-26-2025-20251201152537687_BCT Ky thuat dien - He thong luoi dien.pdf",
+      "code": "QCVN 26:2025/BCT",
+      "pages": 300,
+      "size_mb": 4.11
+    },
+    {
+      "filename": "QĐ 987 NPT-20260720-Quy dinh ton that dien nang-fn.pdf",
+      "code": "QĐ 987/QĐ-EVNNPT",
+      "pages": 22,
+      "size_mb": 1.1
+    },
+    {
+      "filename": "THI TRUONG DIEN.pdf",
+      "code": "Tiêu chuẩn / Quy chuẩn",
+      "pages": 750,
+      "size_mb": 38.35
+    },
+    {
+      "filename": "Thông tư 05.2025TT-BCT ngày 01.02.2025.pdf",
+      "code": "TT 05/2025/TT-BCT",
+      "pages": 203,
+      "size_mb": 4.23
+    },
+    {
+      "filename": "Thông tư-10-2025-TT-BCT (hướng dẫn tính toán tổn thất trên đường dây khi thoả thuận đo đếm điện năng với cty mua bán điện).pdf",
+      "code": "TT 10/2025/TT-BCT",
+      "pages": 28,
+      "size_mb": 7.75
+    },
+    {
+      "filename": "Thông-tư-46-2025-TT-BCT.pdf",
+      "code": "TT 46/2025/TT-BCT",
+      "pages": 21,
+      "size_mb": 0.99
+    }
+  ],
+  "drawings": []
+}

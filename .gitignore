@@ -1,0 +1,40 @@
+# Python & Virtual Environments
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Node & Next.js
+frontend/node_modules/
+node_modules/
+frontend/.next/
+.next/
+out/
+
+# Environment & Secrets
+.env
+.env.local
+.env.production.local
+*.log
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.zip
+*.tsbuildinfo
+~$*.xlsx
+~$*.docx
+
+# Heavy Raw Reference Library Files (>50MB / 337MB PDFs & XLS templates — pre-indexed in backend/app/data/*.json)
+reference_library/01_excel_templates/
+reference_library/02_catalogs/
+reference_library/03_standards/
+
+# Runtime SQLite DB (auto-seeded on startup)
+backend/app/data/*.db
+backend/app/data/*.db-journal
+backend/app/data/*.db-wal
+backend/app/data/*.db-shm

@@ -1,0 +1,493 @@
+"""
+Excel-Sheet Workbench Builder v3.0.
+Transforms any ModuleCalcResponse + input dict into authentic multi-tab Excel Sheets
+mirroring the real Excel templates discovered in reference_library/01_excel_templates/.
+Every input cell is directly editable; every formula cell exposes KaTeX for the fx Formula Bar.
+"""
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+from app.core.catalog_db import ACSR_CATALOG, INSULATOR_CATALOG, OPGW_CATALOG
+from app.core.response_models import (
+    ExcelCellModel,
+    ExcelRowModel,
+    ExcelSheetModel,
+    ModuleCalcResponse,
+)
+
+
+def _cell_lbl(ref: str, text: Any, col_span: int = 1) -> ExcelCellModel:
+    return ExcelCellModel(ref=ref, value=text, cell_type="label", col_span=col_span)
+
+
+def _cell_in(
+    ref: str,
+    val: Any,
+    field_key: str,
+    unit: str = "",
+    input_kind: str = "number",
+    options: Optional[List[Dict[str, Any]]] = None,
+) -> ExcelCellModel:
+    return ExcelCellModel(
+        ref=ref,
+        value=val,
+        unit=unit,
+        cell_type="input",
+        field_key=field_key,
+        input_kind=input_kind,  # type: ignore[arg-type]
+        options=options,
+    )
+
+
+def _cell_fx(
+    ref: str,
+    val: Any,
+    unit: str = "",
+    latex: Optional[str] = None,
+    sub: Optional[str] = None,
+    std: Optional[str] = None,
+) -> ExcelCellModel:
+    return ExcelCellModel(
+        ref=ref,
+        value=val,
+        unit=unit,
+        cell_type="formula",
+        formula_latex=latex,
+        substituted_latex=sub,
+        standard=std,
+    )
+
+
+def _cell_st(ref: str, status: str, msg: str = "") -> ExcelCellModel:
+    st = status if status in ("PASS", "WARN", "FAIL") else "PASS"
+    return ExcelCellModel(
+        ref=ref,
+        value=st,
+        cell_type="status",
+        status=st,  # type: ignore[arg-type]
+        substituted_latex=msg,
+    )
+
+
+def _group_row(row_num: int, title: str, col_span: int = 6) -> ExcelRowModel:
+    return ExcelRowModel(
+        row_id=f"grp_{row_num}",
+        row_num=row_num,
+        is_group=True,
+        cells=[ExcelCellModel(ref=f"A{row_num}", value=title, cell_type="group_header", col_span=col_span)],
+    )
+
+
+def _checks_sheet_rows(res: ModuleCalcResponse, start_row: int = 2) -> List[ExcelRowModel]:
+    rows: List[ExcelRowModel] = []
+    for idx, c in enumerate(res.checks):
+        r = start_row + idx
+        rows.append(
+            ExcelRowModel(
+                row_id=f"chk_{c.code}",
+                row_num=r,
+                cells=[
+                    _cell_lbl(f"A{r}", c.code),
+                    _cell_lbl(f"B{r}", c.name),
+                    _cell_fx(f"C{r}", c.value if c.value is not None else "N/A", c.unit, sub=c.message, std=c.standard),
+                    _cell_fx(f"D{r}", c.limit if c.limit is not None else "-", c.unit, std=c.standard),
+                    _cell_fx(f"E{r}", f"{c.utilization_pct}%" if c.utilization_pct is not None else "-", "%"),
+                    _cell_st(f"F{r}", c.status, c.message),
+                ],
+            )
+        )
+    return rows
+
+
+def _make_appendix_sheet(
+    wb_id: str,
+    title: str,
+    diagram_type: str,
+    diagram_params: Dict[str, Any],
+    param_rows: List[ExcelRowModel],
+    res: ModuleCalcResponse,
+) -> ExcelSheetModel:
+    return ExcelSheetModel(
+        sheet_id=f"{wb_id}_appendix_a4",
+        name="Xuất phụ lục A4",
+        sheet_kind="appendix_a4",
+        color="#15803d",
+        subtitle="Trang Phụ lục tính toán chuẩn in A4 (sửa trực tiếp thông số → tự động cập nhật SVG & kết luận)",
+        columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Diễn giải / Tiêu chuẩn"],
+        rows=param_rows,
+        appendix_title=title,
+        diagram_type=diagram_type,
+        diagram_params=diagram_params,
+        conclusion_vi=res.conclusion_vi,
+    )
+
+
+def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcResponse) -> ModuleCalcResponse:
+    o = res.outputs
+    ft = res.formula_trace
+    sheets: List[ExcelSheetModel] = []
+
+    if mod_id == "M01":
+        # Sheet 1: 1_ThongSo_CapNgam
+        s1_rows = [
+            _group_row(1, "I. THÔNG SỐ HÌNH HỌC & ĐIỆN MÔI (Ô NỀN VÀNG SỬA TRỰC TIẾP)", 6),
+            ExcelRowModel(row_id="m01_1", row_num=2, cells=[_cell_lbl("A2", "Un"), _cell_lbl("B2", "Điện áp danh định hệ thống"), _cell_in("C2", inputs.get("Un_kV"), "Un_kV", "kV"), _cell_lbl("D2", "kV"), _cell_lbl("E2", "IEC 60038"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m01_2", row_num=3, cells=[_cell_lbl("A3", "L"), _cell_lbl("B3", "Chiều dài tuyến cáp / ĐZ"), _cell_in("C3", inputs.get("L_km"), "L_km", "km"), _cell_lbl("D3", "km"), _cell_lbl("E3", "Thực tế tuyến"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m01_3", row_num=4, cells=[_cell_lbl("A4", "n"), _cell_lbl("B4", "Số mạch vận hành song song"), _cell_in("C4", inputs.get("n_circuits"), "n_circuits", "mạch"), _cell_lbl("D4", "mạch"), _cell_lbl("E4", "Mạch kép / đơn"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m01_4", row_num=5, cells=[_cell_lbl("A5", "r_c"), _cell_lbl("B5", "Bán kính ruột dẫn"), _cell_in("C5", inputs.get("r_c_mm"), "r_c_mm", "mm"), _cell_lbl("D5", "mm"), _cell_lbl("E5", "Catalog NSX"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m01_5", row_num=6, cells=[_cell_lbl("A6", "r_i"), _cell_lbl("B6", "Bán kính ngoài lớp cách điện XLPE"), _cell_in("C6", inputs.get("r_i_mm"), "r_i_mm", "mm"), _cell_lbl("D6", "mm"), _cell_lbl("E6", "r_i > r_c"), _cell_st("F6", "PASS")]),
+            ExcelRowModel(row_id="m01_6", row_num=7, cells=[_cell_lbl("A7", "r_s"), _cell_lbl("B7", "Bán kính trung bình màn chắn"), _cell_in("C7", inputs.get("r_screen_mm"), "r_screen_mm", "mm"), _cell_lbl("D7", "mm"), _cell_lbl("E7", "r_s ≥ r_i"), _cell_st("F7", "PASS")]),
+            ExcelRowModel(row_id="m01_7", row_num=8, cells=[_cell_lbl("A8", "ε_r"), _cell_lbl("B8", "Hằng số điện môi tương đối XLPE"), _cell_in("C8", inputs.get("eps_r"), "eps_r", "-"), _cell_lbl("D8", "-"), _cell_lbl("E8", "IEC 60287 (2.5)"), _cell_st("F8", "PASS")]),
+            ExcelRowModel(row_id="m01_8", row_num=9, cells=[_cell_lbl("A9", "ρ_đất"), _cell_lbl("B9", "Điện trở suất đất nền"), _cell_in("C9", inputs.get("rho_soil_ohm_m"), "rho_soil_ohm_m", "Ω·m"), _cell_lbl("D9", "Ω·m"), _cell_lbl("E9", "Carson-Pollaczek"), _cell_st("F9", "PASS")]),
+            _group_row(10, "II. KẾT QUẢ THÔNG SỐ ĐIỆN TÍNH TOÁN (CLICK Ô ĐỂ XEM CÔNG THỨC fx)", 6),
+            ExcelRowModel(row_id="m01_c1", row_num=11, cells=[_cell_lbl("A11", "C1"), _cell_lbl("B11", "Điện dung đơn vị thứ tự thuận"), _cell_fx("C11", o["C1_uF_km"], "μF/km", ft[0].latex, ft[0].substituted, ft[0].standard), _cell_lbl("D11", "μF/km"), _cell_lbl("E11", "IEC 60287-1-1"), _cell_st("F11", "PASS")]),
+            ExcelRowModel(row_id="m01_zc", row_num=12, cells=[_cell_lbl("A12", "Zc"), _cell_lbl("B12", "Tổng trở sóng đặc tính"), _cell_fx("C12", o["Zc_ohm"], "Ω", ft[1].latex, ft[1].substituted, ft[1].standard), _cell_lbl("D12", "Ω"), _cell_lbl("E12", "EMTP Travelling Wave"), _cell_st("F12", res.checks[1].status)]),
+            ExcelRowModel(row_id="m01_tau", row_num=13, cells=[_cell_lbl("A13", "τ"), _cell_lbl("B13", "Thời gian truyền sóng dọc tuyến"), _cell_fx("C13", o["tau_us"], "μs", r"\tau = L\sqrt{L_1 C_1}", rf"\tau = {o['tau_us']}\ \mu\text{{s}}", "EMTP"), _cell_lbl("D13", "μs"), _cell_lbl("E13", f"v = {o['v_km_ms']} km/ms"), _cell_st("F13", "PASS")]),
+            ExcelRowModel(row_id="m01_qc", row_num=14, is_total=True, cells=[_cell_lbl("A14", "Qc"), _cell_lbl("B14", "Tổng công suất phản kháng điện dung"), _cell_fx("C14", o["Qc_total_MVAr"], "MVAr", ft[2].latex, ft[2].substituted, ft[2].standard), _cell_lbl("D14", "MVAr"), _cell_lbl("E14", f"Ic = {o['Ic_total_A']} A"), _cell_st("F14", res.checks[0].status)]),
+        ]
+        sheets = [
+            ExcelSheetModel(sheet_id="wb01_s1", name="1_Thông số Cáp & ĐZ", color="#2563eb", subtitle="Khớp bố cục BangTinh_HeThongDien_500kV (Sheet 1)", columns=["Ký hiệu", "Hạng mục thông số", "Giá trị", "Đơn vị", "Ghi chú / Tiêu chuẩn", "Đáp ứng"], rows=s1_rows),
+            ExcelSheetModel(sheet_id="wb01_s2", name="2_Thứ tự Không & Sóng", color="#0891b2", subtitle="Thông số thứ tự thuận / không Carson–Pollaczek", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Công thức / Chuẩn", "Đáp ứng"], rows=[
+                ExcelRowModel(row_id="m01_r1", row_num=2, cells=[_cell_lbl("A2", "R1"), _cell_lbl("B2", "Điện trở thứ tự thuận tại T_op"), _cell_fx("C2", o["R1_ohm_km"], "Ω/km"), _cell_lbl("D2", "Ω/km"), _cell_lbl("E2", "Có xét hiệu ứng mặt ngoài ys"), _cell_st("F2", "PASS")]),
+                ExcelRowModel(row_id="m01_x1", row_num=3, cells=[_cell_lbl("A3", "X1"), _cell_lbl("B3", "Cảm kháng thứ tự thuận"), _cell_fx("C3", o["X1_ohm_km"], "Ω/km"), _cell_lbl("D3", "Ω/km"), _cell_lbl("E3", "ω·L1"), _cell_st("F3", "PASS")]),
+                ExcelRowModel(row_id="m01_r0", row_num=4, cells=[_cell_lbl("A4", "R0"), _cell_lbl("B4", "Điện trở thứ tự không (Carson)"), _cell_fx("C4", o["R0_ohm_km"], "Ω/km"), _cell_lbl("D4", "Ω/km"), _cell_lbl("E4", "R1 + 3π²f·10⁻⁷"), _cell_st("F4", "PASS")]),
+                ExcelRowModel(row_id="m01_x0", row_num=5, cells=[_cell_lbl("A5", "X0"), _cell_lbl("B5", "Cảm kháng thứ tự không (Carson)"), _cell_fx("C5", o["X0_ohm_km"], "Ω/km"), _cell_lbl("D5", "Ω/km"), _cell_lbl("E5", f"De = {o['De_m']} m"), _cell_st("F5", "PASS")]),
+                ExcelRowModel(row_id="m01_sil", row_num=6, cells=[_cell_lbl("A6", "SIL"), _cell_lbl("B6", "Công suất tự nhiên tuyến (SIL)"), _cell_fx("C6", o["SIL_MW"], "MW", r"\text{SIL}=U_n^2/Z_c", rf"\text{{SIL}}={o['SIL_MW']}\text{{ MW}}"), _cell_lbl("D6", "MW"), _cell_lbl("E6", "U²/Zc"), _cell_st("F6", "PASS")]),
+            ]),
+            ExcelSheetModel(sheet_id="wb01_cat", name="Catalog Cáp", sheet_kind="catalog", color="#64748b", subtitle="Danh mục Cáp ngầm & Cáp biển — Nhấn '+ Thêm Cáp mới' để tự nhập cáp bất kỳ & áp dụng ngay"),
+            _make_appendix_sheet("WB01", "PHỤ LỤC TÍNH TOÁN THÔNG SỐ CÁP NGẦM & ĐƯỜNG DÂY (IEC 60287 / EMTP)", "cable_cross_section", {"r_c": inputs.get("r_c_mm", 25), "r_i": inputs.get("r_i_mm", 52), "r_s": inputs.get("r_screen_mm", 54.5), "Un_kV": inputs.get("Un_kV", 500), "Zc": o["Zc_ohm"], "Qc": o["Qc_total_MVAr"]}, s1_rows[1:8], res),
+        ]
+
+    elif mod_id == "M02":
+        # Mirrors DONG TAI_CAP.xls: Số liệu | Nhiệt trở | Tổn thất & Dòng tải | Catalog | Xuất phụ lục A4
+        s_in = [
+            _group_row(1, "THÔNG SỐ ĐẦU VÀO CÁP NGẦM & MÔI TRƯỜNG ĐẤT / J-TUBE (DONG TAI_CAP.xls)", 6),
+            ExcelRowModel(row_id="m02_1", row_num=2, cells=[_cell_lbl("A2", "Un"), _cell_lbl("B2", "Điện áp danh định dây"), _cell_in("C2", inputs.get("Un_kV"), "Un_kV", "kV"), _cell_lbl("D2", "kV"), _cell_lbl("E2", "Nội bộ đổi U0 = Un·1000/√3 (BUG-01)"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m02_2", row_num=3, cells=[_cell_lbl("A3", "C"), _cell_lbl("B3", "Điện dung cáp đơn vị"), _cell_in("C3", inputs.get("C_uF_km"), "C_uF_km", "μF/km"), _cell_lbl("D3", "μF/km"), _cell_lbl("E3", "Catalog NSX"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m02_3", row_num=4, cells=[_cell_lbl("A4", "tanδ"), _cell_lbl("B4", "Góc tổn thất điện môi"), _cell_in("C4", inputs.get("tan_d"), "tan_d", "-"), _cell_lbl("D4", "-"), _cell_lbl("E4", "XLPE 0.0005–0.001"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m02_4", row_num=5, cells=[_cell_lbl("A5", "ρ_T"), _cell_lbl("B5", "Nhiệt trở suất đất nền"), _cell_in("C5", inputs.get("rho_T_K_m_W"), "rho_T_K_m_W", "K·m/W"), _cell_lbl("D5", "K·m/W"), _cell_lbl("E5", "IEC 60287-2-1"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m02_5", row_num=6, cells=[_cell_lbl("A6", "T_amb"), _cell_lbl("B6", "Nhiệt độ đất xung quanh"), _cell_in("C6", inputs.get("T_amb_C"), "T_amb_C", "°C"), _cell_lbl("D6", "°C"), _cell_lbl("E6", "25–30°C VN"), _cell_st("F6", "PASS")]),
+            ExcelRowModel(row_id="m02_6", row_num=7, cells=[_cell_lbl("A7", "L_b"), _cell_lbl("B7", "Độ sâu chôn cáp"), _cell_in("C7", inputs.get("burial_depth_m"), "burial_depth_m", "m"), _cell_lbl("D7", "m"), _cell_lbl("E7", "Kennelly T4"), _cell_st("F7", "PASS")]),
+            ExcelRowModel(row_id="m02_7", row_num=8, cells=[_cell_lbl("A8", "J-Tube"), _cell_lbl("B8", "Khe hở không khí J-Tube (cáp biển)"), _cell_in("C8", inputs.get("j_tube_air_gap_mm", 0), "j_tube_air_gap_mm", "mm"), _cell_lbl("D8", "mm"), _cell_lbl("E8", "0 = chôn đất trực tiếp"), _cell_st("F8", "PASS")]),
+            ExcelRowModel(row_id="m02_8", row_num=9, cells=[_cell_lbl("A9", "I_load"), _cell_lbl("B9", "Dòng tải yêu cầu thiết kế"), _cell_in("C9", inputs.get("I_load_A"), "I_load_A", "A"), _cell_lbl("D9", "A"), _cell_lbl("E9", "So sánh với I_amp"), _cell_st("F9", res.checks[0].status)]),
+        ]
+        s_th = [
+            _group_row(1, "BẢNG TÍNH NHIỆT TRỞ CÁC LỚP CÁCH ĐIỆN & MÔI TRƯỜNG (IEC 60287-2-1)", 6),
+            ExcelRowModel(row_id="m02_t1", row_num=2, cells=[_cell_lbl("A2", "T1"), _cell_lbl("B2", "Nhiệt trở lớp cách điện XLPE"), _cell_fx("C2", o["T1_Km_W"], "K·m/W", ft[1].latex, rf"T_1 = {o['T1_Km_W']}\text{{ K·m/W}}"), _cell_lbl("D2", "K·m/W"), _cell_lbl("E2", "IEC 60287-2-1"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m02_t2", row_num=3, cells=[_cell_lbl("A3", "T2"), _cell_lbl("B3", "Nhiệt trở lớp đệm bán dẫn"), _cell_fx("C3", o["T2_Km_W"], "K·m/W"), _cell_lbl("D3", "K·m/W"), _cell_lbl("E3", "Bedding"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m02_t3", row_num=4, cells=[_cell_lbl("A4", "T3"), _cell_lbl("B4", "Nhiệt trở vỏ bọc ngoài HDPE"), _cell_fx("C4", o["T3_Km_W"], "K·m/W"), _cell_lbl("D4", "K·m/W"), _cell_lbl("E4", "Oversheath"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m02_t4", row_num=5, cells=[_cell_lbl("A5", "T4"), _cell_lbl("B5", "Nhiệt trở ngoài môi trường đất / J-Tube"), _cell_fx("C5", o["T4_Km_W"], "K·m/W", r"T_4 = \frac{\rho_T}{2\pi}\ln(u+\sqrt{u^2-1})", rf"T_4 = {o['T4_Km_W']}\text{{ K·m/W}}"), _cell_lbl("D5", "K·m/W"), _cell_lbl("E5", "Kennelly"), _cell_st("F5", "PASS")]),
+        ]
+        s_amp = [
+            _group_row(1, "BẢNG TÍNH TỔN THẤT ĐIỆN MÔI Wd & DÒNG MANG TẢI I_amp (FIX BUG-01)", 6),
+            ExcelRowModel(row_id="m02_wd", row_num=2, cells=[_cell_lbl("A2", "Wd"), _cell_lbl("B2", "Tổn thất điện môi (chuẩn SI Volt)"), _cell_fx("C2", o["Wd_W_m"], "W/m", ft[0].latex, ft[0].substituted, "IEC 60287-1-1"), _cell_lbl("D2", "W/m"), _cell_lbl("E2", f"U0 = {o['U_0_V']} V"), _cell_st("F2", res.checks[2].status)]),
+            ExcelRowModel(row_id="m02_rac", row_num=3, cells=[_cell_lbl("A3", "Rac"), _cell_lbl("B3", "Điện trở xoay chiều tại T_max"), _cell_fx("C3", o["R_ac_ohm_km"], "Ω/km"), _cell_lbl("D3", "Ω/km"), _cell_lbl("E3", "Có xét ys + yp"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m02_f1", row_num=4, cells=[_cell_lbl("A4", "f1"), _cell_lbl("B4", "Hệ số hiệu chỉnh nhóm cáp chôn song song"), _cell_fx("C4", o["f1_group"], "-"), _cell_lbl("D4", "-"), _cell_lbl("E4", "IEC 60502-2 Annex F"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m02_iamp", row_num=5, is_total=True, cells=[_cell_lbl("A5", "I_amp"), _cell_lbl("B5", "Dòng mang tải cho phép sau hiệu chỉnh"), _cell_fx("C5", o["I_amp_derated_A"], "A", ft[2].latex, ft[2].substituted, "IEC 60287"), _cell_lbl("D5", "A"), _cell_lbl("E5", f"Tải {o['utilization_pct']}%"), _cell_st("F5", res.checks[0].status)]),
+            ExcelRowModel(row_id="m02_top", row_num=6, is_total=True, cells=[_cell_lbl("A6", "θ_op"), _cell_lbl("B6", "Nhiệt độ ruột dẫn vận hành ước tính"), _cell_fx("C6", o["theta_op_C"], "°C"), _cell_lbl("D6", "°C"), _cell_lbl("E6", f"Max {inputs.get('T_max_C')}°C"), _cell_st("F6", res.checks[1].status)]),
+        ]
+        sheets = [
+            ExcelSheetModel(sheet_id="wb02_s1", name="Số liệu", color="#2563eb", subtitle="Sheet Số liệu (khớp DONG TAI_CAP.xls)", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Ghi chú", "Trạng thái"], rows=s_in),
+            ExcelSheetModel(sheet_id="wb02_s2", name="Nhiệt trở", color="#0891b2", subtitle="Sheet Nhiệt trở T1–T4 (IEC 60287-2-1)", columns=["Ký hiệu", "Thành phần nhiệt trở", "Giá trị", "Đơn vị", "Tiêu chuẩn", "Đáp ứng"], rows=s_th),
+            ExcelSheetModel(sheet_id="wb02_s3", name="Tổn thất & Dòng tải", color="#16a34a", subtitle="Sheet Tổn thất Wd & Dòng mang tải I_amp", columns=["Ký hiệu", "Đại lượng", "Giá trị", "Đơn vị", "Chi tiết", "Đáp ứng"], rows=s_amp),
+            ExcelSheetModel(sheet_id="wb02_cat", name="Catalog Cáp", sheet_kind="catalog", color="#64748b", subtitle="Danh mục Cáp ngầm & Cáp biển — Nhấn '+ Thêm Cáp mới' để tự nhập cáp bất kỳ & áp dụng ngay"),
+            _make_appendix_sheet("WB02", "PHỤ LỤC TÍNH TOÁN DÒNG MANG TẢI CÁP NGẦM & J-TUBE (IEC 60287)", "jtube_cable", {"burial_depth_m": inputs.get("burial_depth_m", 1.5), "d_outer_mm": inputs.get("d_outer_mm", 116), "j_tube_gap": inputs.get("j_tube_air_gap_mm", 0), "I_amp": o["I_amp_derated_A"], "I_load": inputs.get("I_load_A", 950), "theta_op": o["theta_op_C"]}, s_in[1:], res),
+        ]
+
+    elif mod_id == "M03":
+        # Mirrors CYMCAP_Short_Circuit_Comprehensive.xlsx
+        s_cond = [
+            _group_row(1, "CONDUCTOR SHORT-CIRCUIT (IEC 60949 TABLE I)", 6),
+            ExcelRowModel(row_id="m03_1", row_num=2, cells=[_cell_lbl("A2", "S_cond"), _cell_lbl("B2", "Tiết diện ruột dẫn"), _cell_in("C2", inputs.get("S_cond_mm2"), "S_cond_mm2", "mm²"), _cell_lbl("D2", "mm²"), _cell_lbl("E2", str(inputs.get("conductor_material"))), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m03_2", row_num=3, cells=[_cell_lbl("A3", "Isc_3p"), _cell_lbl("B3", "Dòng ngắn mạch 3 pha yêu cầu"), _cell_in("C3", inputs.get("Isc_3p_kA"), "Isc_3p_kA", "kA"), _cell_lbl("D3", "kA"), _cell_lbl("E3", "Ngắn mạch hệ thống"), _cell_st("F3", res.checks[0].status)]),
+            ExcelRowModel(row_id="m03_3", row_num=4, cells=[_cell_lbl("A4", "t"), _cell_lbl("B4", "Thời gian cắt ngắn mạch"), _cell_in("C4", inputs.get("t_fault_s"), "t_fault_s", "s"), _cell_lbl("D4", "s"), _cell_lbl("E4", "1s / 3s"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m03_4", row_num=5, is_total=True, cells=[_cell_lbl("A5", "I_AD (1s/t)"), _cell_lbl("B5", "Khả năng chịu ngắn mạch ruột dẫn"), _cell_fx("C5", o["I_AD_cond_kA"], "kA", ft[0].latex, ft[0].substituted, "IEC 60949"), _cell_lbl("D5", "kA"), _cell_lbl("E5", f"Tại 3s: {o['I_AD_cond_3s_kA']} kA"), _cell_st("F5", res.checks[0].status)]),
+        ]
+        s_sh = [
+            _group_row(1, "SCREEN / SHEATH & SUBMARINE 3-CORE SHARE (IEC 60949 SEC 5.3 / 6.1 & DNV-RP-F401)", 6),
+            ExcelRowModel(row_id="m03_s1", row_num=2, cells=[_cell_lbl("A2", "S_sheath"), _cell_lbl("B2", "Tiết diện vỏ kim loại / màn chắn"), _cell_in("C2", inputs.get("S_sheath_mm2"), "S_sheath_mm2", "mm²"), _cell_lbl("D2", "mm²"), _cell_lbl("E2", str(inputs.get("sheath_material"))), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m03_s2", row_num=3, cells=[_cell_lbl("A3", "δ"), _cell_lbl("B3", "Chiều dày vỏ ống kim loại (Mục 6.1)"), _cell_in("C3", inputs.get("delta_sheath_mm"), "delta_sheath_mm", "mm"), _cell_lbl("D3", "mm"), _cell_lbl("E3", "Mục 6.1 / 5.3"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m03_s3", row_num=4, cells=[_cell_lbl("A4", "Isc_earth"), _cell_lbl("B4", "Dòng ngắn mạch chạm đất tổng"), _cell_in("C4", inputs.get("Isc_earth_kA"), "Isc_earth_kA", "kA"), _cell_lbl("D4", "kA"), _cell_lbl("E4", f"Phân dòng vỏ: {o['k_sheath_share']*100:.1f}%"), _cell_st("F4", res.checks[1].status)]),
+            ExcelRowModel(row_id="m03_s4", row_num=5, is_total=True, cells=[_cell_lbl("A5", "I_SC,sheath"), _cell_lbl("B5", "Khả năng chịu ngắn mạch phi đoạn nhiệt"), _cell_fx("C5", o["I_SC_sheath_kA"], "kA", ft[1].latex, ft[1].substituted, "IEC 60949"), _cell_lbl("D5", "kA"), _cell_lbl("E5", f"ε = {o['epsilon_non_adiabatic']} | 3s: {o['I_SC_sheath_3s_kA']} kA"), _cell_st("F5", res.checks[1].status)]),
+        ]
+        s_cl = [
+            _group_row(1, "LỰC ĐIỆN ĐỘNG KẸP CÁP (IEC 61914:2021 — FIX BUG-03 ĐƠN VỊ kN/m)", 6),
+            ExcelRowModel(row_id="m03_c1", row_num=2, cells=[_cell_lbl("A2", "i_p"), _cell_lbl("B2", "Dòng ngắn mạch xung kích đỉnh"), _cell_in("C2", inputs.get("i_peak_kA"), "i_peak_kA", "kA"), _cell_lbl("D2", "kA"), _cell_lbl("E2", "Đỉnh xung kích"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m03_c2", row_num=3, cells=[_cell_lbl("A3", "S_phase"), _cell_lbl("B3", "Khoảng cách tim pha"), _cell_in("C3", inputs.get("S_phase_m"), "S_phase_m", "m"), _cell_lbl("D3", "m"), _cell_lbl("E3", str(inputs.get("formation"))), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m03_c3", row_num=4, cells=[_cell_lbl("A4", "L_cleat"), _cell_lbl("B4", "Khoảng cách giữa các kẹp cáp"), _cell_in("C4", inputs.get("cleat_spacing_m"), "cleat_spacing_m", "m"), _cell_lbl("D4", "m"), _cell_lbl("E4", f"Tải kẹp {inputs.get('cleat_rating_kN')} kN"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m03_c4", row_num=5, is_total=True, cells=[_cell_lbl("A5", "F_trefoil"), _cell_lbl("B5", "Lực điện động tam giác (kN/m)"), _cell_fx("C5", o["F_trefoil_kN_m"], "kN/m", ft[2].latex, ft[2].substituted, "IEC 61914"), _cell_lbl("D5", "kN/m"), _cell_lbl("E5", f"Lực/kẹp = {o['F_per_cleat_kN']} kN"), _cell_st("F5", res.checks[2].status)]),
+        ]
+        sheets = [
+            ExcelSheetModel(sheet_id="wb03_sum", name="Summary_Dashboard", color="#2563eb", subtitle="Tổng hợp kiểm tra CYMCAP IEC 60949 & IEC 61914", columns=["Mã", "Hạng mục", "Giá trị", "Giới hạn", "% Tải", "Đáp ứng"], rows=_checks_sheet_rows(res)),
+            ExcelSheetModel(sheet_id="wb03_cond", name="Conductor_SC", color="#0891b2", subtitle="Ngắn mạch ruột dẫn IEC 60949", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Ghi chú", "Đáp ứng"], rows=s_cond),
+            ExcelSheetModel(sheet_id="wb03_sh", name="Screen_Sheath_SC", color="#7c3aed", subtitle="Ngắn mạch Vỏ/Màn chắn & Phân dòng Cáp biển 3 lõi", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Ghi chú", "Đáp ứng"], rows=s_sh),
+            ExcelSheetModel(sheet_id="wb03_cl", name="Kẹp cáp IEC 61914", color="#d97706", subtitle="Ổn định động kẹp cáp (Fix BUG-03)", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Ghi chú", "Đáp ứng"], rows=s_cl),
+            ExcelSheetModel(sheet_id="wb03_cat", name="Catalog Cáp", sheet_kind="catalog", color="#64748b", subtitle="Danh mục Cáp ngầm & Cáp biển — Nhấn '+ Thêm Cáp mới' để nhập cáp bất kỳ & áp dụng sang WB03"),
+            _make_appendix_sheet("WB03", "PHỤ LỤC TÍNH TOÁN NGẮN MẠCH NHIỆT & LỰC KẸP CÁP (IEC 60949 / IEC 61914)", "trefoil_cleat", {"formation": inputs.get("formation", "trefoil"), "S_phase_m": inputs.get("S_phase_m", 0.1), "F_trefoil": o["F_trefoil_kN_m"], "I_AD": o["I_AD_cond_kA"], "I_SC_sheath": o["I_SC_sheath_kA"]}, s_cond[1:] + s_cl[1:], res),
+        ]
+
+    elif mod_id == "M04":
+        s_svl = [
+            _group_row(1, "THÔNG SỐ VỎ CÁP & BỐ TRÍ TUYẾN (IEEE STD 575-2014 — FIX BUG-02)", 6),
+            ExcelRowModel(row_id="m04_1", row_num=2, cells=[_cell_lbl("A2", "L_sec"), _cell_lbl("B2", "Chiều dài 1 phân đoạn vỏ cáp"), _cell_in("C2", inputs.get("L_sec_km"), "L_sec_km", "km"), _cell_lbl("D2", "km"), _cell_lbl("E2", str(inputs.get("bonding_scheme"))), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m04_2", row_num=3, cells=[_cell_lbl("A3", "S"), _cell_lbl("B3", "Khoảng cách tim pha"), _cell_in("C3", inputs.get("S_phase_mm"), "S_phase_mm", "mm"), _cell_lbl("D3", "mm"), _cell_lbl("E3", str(inputs.get("formation"))), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m04_3", row_num=4, cells=[_cell_lbl("A4", "I_load"), _cell_lbl("B4", "Dòng tải bình thường lớn nhất"), _cell_in("C4", inputs.get("I_load_A"), "I_load_A", "A"), _cell_lbl("D4", "A"), _cell_lbl("E4", "Thừa kế WB02"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m04_4", row_num=5, cells=[_cell_lbl("A5", "Isc_1p"), _cell_lbl("B5", "Dòng ngắn mạch 1 pha chạm đất"), _cell_in("C5", inputs.get("Isc_1p_kA"), "Isc_1p_kA", "kA"), _cell_lbl("D5", "kA"), _cell_lbl("E5", f"De = {o['De_m']} m"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m04_5", row_num=6, cells=[_cell_lbl("A6", "ρ_đất"), _cell_lbl("B6", "Điện trở suất đất"), _cell_in("C6", inputs.get("rho_soil_ohm_m"), "rho_soil_ohm_m", "Ω·m"), _cell_lbl("D6", "Ω·m"), _cell_lbl("E6", "Carson De"), _cell_st("F6", "PASS")]),
+            _group_row(7, "KẾT QUẢ ĐIỆN ÁP CẢM ỨNG & PHỐI HỢP SVL (IEC 60099-4)", 6),
+            ExcelRowModel(row_id="m04_en", row_num=8, is_total=True, cells=[_cell_lbl("A8", "Es,norm"), _cell_lbl("B8", "Điện áp cảm ứng vỏ bình thường"), _cell_fx("C8", o["E_s_norm_V"], "V", ft[1].latex, ft[1].substituted, "IEEE 575"), _cell_lbl("D8", "V"), _cell_lbl("E8", f"Giới hạn ≤ {inputs.get('limit_normal_V')} V"), _cell_st("F8", res.checks[0].status)]),
+            ExcelRowModel(row_id="m04_ef", row_num=9, is_total=True, cells=[_cell_lbl("A9", "Es,fault"), _cell_lbl("B9", "Điện áp cảm ứng vỏ sự cố 1 pha"), _cell_fx("C9", o["E_s_fault_kV"], "kV", ft[2].latex, ft[2].substituted, "IEEE 575 / IEC 60099-4"), _cell_lbl("D9", "kV"), _cell_lbl("E9", f"SVL U_TOV = {inputs.get('svl_Utov_5s_kV')} kV"), _cell_st("F9", res.checks[1].status)]),
+            ExcelRowModel(row_id="m04_bil", row_num=10, cells=[_cell_lbl("A10", "BIL/Upl"), _cell_lbl("B10", "Dự trữ bảo vệ cách điện vỏ HDPE"), _cell_fx("C10", o["svl_margin"], "pu"), _cell_lbl("D10", "pu"), _cell_lbl("E10", "Yêu cầu ≥ 1.25"), _cell_st("F10", res.checks[2].status)]),
+        ]
+        sheets = [
+            ExcelSheetModel(sheet_id="wb04_s1", name="Điện áp cảm ứng & SVL", color="#2563eb", subtitle="Khớp Sheet 8_DuongDay_500kV_va_SVL", columns=["Ký hiệu", "Hạng mục", "Giá trị", "Đơn vị", "Ngưỡng / Ghi chú", "Đáp ứng"], rows=s_svl),
+            ExcelSheetModel(sheet_id="wb04_chk", name="Tổng hợp Kiểm tra", color="#0891b2", subtitle="Đánh giá đạt / không đạt SVL & vỏ cáp", columns=["Mã", "Hạng mục", "Giá trị", "Giới hạn", "% Tải", "Đáp ứng"], rows=_checks_sheet_rows(res)),
+            ExcelSheetModel(sheet_id="wb04_cat", name="Catalog Cáp", sheet_kind="catalog", color="#64748b", subtitle="Danh mục Cáp ngầm & Cáp biển — Nhấn '+ Thêm Cáp mới' để nhập cáp bất kỳ & áp dụng sang WB04"),
+            _make_appendix_sheet("WB04", "PHỤ LỤC TÍNH TOÁN ĐIỆN ÁP CẢM ỨNG VỎ CÁP & CHỌN SVL (IEEE STD 575-2014)", "sheath_bonding", {"L_sec_km": inputs.get("L_sec_km", 0.45), "Es_norm_V": o["E_s_norm_V"], "Es_fault_kV": o["E_s_fault_kV"], "svl_Utov": inputs.get("svl_Utov_5s_kV", 10.35), "bonding": inputs.get("bonding_scheme", "cross_bonded")}, s_svl[1:6], res),
+        ]
+
+    elif mod_id == "M05":
+        s_trv = [
+            _group_row(1, "THÔNG SỐ ĐÓNG CẮT TRV / RRRV / TOV / CSV & VẦNG QUANG 500/220kV", 6),
+            ExcelRowModel(row_id="m05_1", row_num=2, cells=[_cell_lbl("A2", "Um"), _cell_lbl("B2", "Điện áp làm việc lớn nhất"), _cell_in("C2", inputs.get("Um_kV"), "Um_kV", "kV"), _cell_lbl("D2", "kV"), _cell_lbl("E2", "IEC 62271-100"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m05_2", row_num=3, cells=[_cell_lbl("A3", "I_nm"), _cell_lbl("B3", "Dòng ngắn mạch 3 pha tại thanh cái"), _cell_in("C3", inputs.get("Isc_3p_kA"), "Isc_3p_kA", "kA"), _cell_lbl("D3", "kA"), _cell_lbl("E3", f"MC {inputs.get('CB_Isc_rated_kA')} kA"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m05_3", row_num=4, cells=[_cell_lbl("A4", "X/R"), _cell_lbl("B4", "Tỷ số X/R ngắn mạch"), _cell_in("C4", inputs.get("X_R_ratio"), "X_R_ratio", "-"), _cell_lbl("D4", "-"), _cell_lbl("E4", f"τ_dc = {o['tau_dc_ms']} ms"), _cell_st("F4", res.checks[2].status)]),
+            ExcelRowModel(row_id="m05_4", row_num=5, cells=[_cell_lbl("A5", "U_cor"), _cell_lbl("B5", "Điện áp tính vầng quang"), _cell_in("C5", inputs.get("U_cor_kV"), "U_cor_kV", "kV"), _cell_lbl("D5", "kV"), _cell_lbl("E5", f"n={inputs.get('n_bundle')}, d={inputs.get('d_cond_mm')}mm"), _cell_st("F5", res.checks[4].status)]),
+            _group_row(6, "KẾT QUẢ KIỂM TRA 3 NHÁNH ĐIỀU 12 QĐ 789 & VẦNG QUANG", 6),
+            ExcelRowModel(row_id="m05_trv", row_num=7, is_total=True, cells=[_cell_lbl("A7", "TRV uc"), _cell_lbl("B7", "Đỉnh TRV tính toán"), _cell_fx("C7", o["uc_actual_kV"], "kVp", ft[0].latex, ft[0].substituted, "QĐ 789/QĐ-EVN"), _cell_lbl("D7", "kVp"), _cell_lbl("E7", f"{o['trv_pu']} pu (Giới hạn {o['uc_limit_kV']} kVp)"), _cell_st("F7", res.checks[0].status)]),
+            ExcelRowModel(row_id="m05_rrrv", row_num=8, cells=[_cell_lbl("A8", "RRRV"), _cell_lbl("B8", "Tốc độ tăng điện áp phục hồi"), _cell_fx("C8", o["rrrv_actual_kV_us"], "kV/μs"), _cell_lbl("D8", "kV/μs"), _cell_lbl("E8", f"≤ {o['rrrv_limit_kV_us']} kV/μs"), _cell_st("F8", res.checks[1].status)]),
+            ExcelRowModel(row_id="m05_cor", row_num=9, is_total=True, cells=[_cell_lbl("A9", "E_rms"), _cell_lbl("B9", "Cường độ điện trường vầng quang"), _cell_fx("C9", o["E_rms_kV_cm"], "kV/cm", ft[2].latex, ft[2].substituted, "QCVN 26:2025"), _cell_lbl("D9", "kV/cm"), _cell_lbl("E9", f"≤ 0.9·E0 = {o['E_limit_kV_cm']} kV/cm"), _cell_st("F9", res.checks[4].status)]),
+        ]
+        sheets = [
+            ExcelSheetModel(sheet_id="wb05_s0", name="0_Tổng hợp TBA", color="#2563eb", subtitle="Khớp BangTinh_QuaDo_CapNgam_220kV_500kV", columns=["Mã", "Hạng mục", "Giá trị", "Giới hạn", "% Tải", "Đáp ứng"], rows=_checks_sheet_rows(res)),
+            ExcelSheetModel(sheet_id="wb05_s2", name="2_TRV_RRRV & Vầng quang", color="#7c3aed", subtitle="Quy tắc 3 nhánh QĐ 789 + Vầng quang 0.2507 rms", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Tiêu chuẩn", "Đáp ứng"], rows=s_trv),
+            ExcelSheetModel(sheet_id="wb05_cat", name="Catalog Cáp", sheet_kind="catalog", color="#64748b", subtitle="Danh mục Cáp ngầm & Cáp biển — Nhấn '+ Thêm Cáp mới' để nhập cáp bất kỳ & đồng bộ WB05"),
+            _make_appendix_sheet("WB05", "PHỤ LỤC TÍNH TOÁN QUÁ ĐỘ ĐÓNG CẮT, TRV/RRRV, CSV & VẦNG QUANG TBA", "hv_substation", {"Un_kV": inputs.get("Un_kV", 500), "trv_pu": o["trv_pu"], "uc_kV": o["uc_actual_kV"], "E_rms": o["E_rms_kV_cm"], "E_lim": o["E_limit_kV_cm"], "K_li": o["K_li"]}, s_trv[1:5], res),
+        ]
+
+    elif mod_id == "M06":
+        # Mirrors Drop voltage (Tuyến) | Trung tính 35kV (Ic) | Công thức | Xuất phụ lục A4
+        type_labels = {"cable": "Cáp ngầm đất", "submarine": "Cáp ngầm biển", "ohl": "ĐZ trên không"}
+        br_rows: List[ExcelRowModel] = [_group_row(1, f"BẢNG TÍNH TRÀO LƯU BFS MÔ HÌNH Π & SỤT ÁP CÁC ĐOẠN TUYẾN {inputs.get('Un_kV', 35)} kV (TÁCH CÁP ĐẤT / BIỂN / ĐZ)", 7)]
+        for i, br in enumerate(o.get("branches", []), start=2):
+            tl = type_labels.get(br["line_type"], br["line_type"])
+            br_rows.append(
+                ExcelRowModel(
+                    row_id=f"m06_br_{i}", row_num=i,
+                    cells=[
+                        _cell_lbl(f"A{i}", br["branch_id"]),
+                        _cell_lbl(f"B{i}", f"{br['from_node']} → {br['to_node']} [{tl}]"),
+                        _cell_fx(f"C{i}", br["length_km"], "km"),
+                        _cell_fx(f"D{i}", f"{br['I_A']} A ({br['loading_pct']}%)", "A"),
+                        _cell_fx(f"E{i}", f"{br['V_to_pu']} pu (ΔU {br['dU_pct']}%)", "pu"),
+                        _cell_fx(f"F{i}", f"{br['P_loss_kW']} kW | Ic={br['Ic_A']} A", "kW"),
+                        _cell_st(f"G{i}", br["status"]),
+                    ],
+                )
+            )
+        r_b = len(br_rows) + 1
+        br_rows.append(_group_row(r_b, "PHÂN TÁCH TỔN THẤT & DÒNG ĐIỆN DUNG THEO LOẠI TUYẾN (ĐẤT / BIỂN / ĐZ)", 7))
+        br_rows.append(ExcelRowModel(row_id="m06_sub_land", row_num=r_b + 1, cells=[
+            _cell_lbl(f"A{r_b+1}", "Cáp đất"), _cell_lbl(f"B{r_b+1}", "Tổng cáp ngầm trên đất liền"),
+            _cell_lbl(f"C{r_b+1}", "-"), _cell_fx(f"D{r_b+1}", o.get("P_loss_cable_kW", 0.0), "kW"),
+            _cell_lbl(f"E{r_b+1}", "kW"), _cell_fx(f"F{r_b+1}", f"Ic = {o['Ic_cable_A']} A", "A"), _cell_st(f"G{r_b+1}", "PASS"),
+        ]))
+        br_rows.append(ExcelRowModel(row_id="m06_sub_sea", row_num=r_b + 2, cells=[
+            _cell_lbl(f"A{r_b+2}", "Cáp biển"), _cell_lbl(f"B{r_b+2}", "Tổng cáp ngầm biển (Submarine 33/66kV)"),
+            _cell_lbl(f"C{r_b+2}", "-"), _cell_fx(f"D{r_b+2}", o.get("P_loss_submarine_kW", 0.0), "kW"),
+            _cell_lbl(f"E{r_b+2}", "kW"), _cell_fx(f"F{r_b+2}", f"Ic = {o.get('Ic_submarine_A', 0.0)} A", "A"), _cell_st(f"G{r_b+2}", "PASS"),
+        ]))
+        br_rows.append(ExcelRowModel(row_id="m06_sub_ohl", row_num=r_b + 3, cells=[
+            _cell_lbl(f"A{r_b+3}", "ĐZ không"), _cell_lbl(f"B{r_b+3}", "Tổng đường dây trên không (OHL)"),
+            _cell_lbl(f"C{r_b+3}", "-"), _cell_fx(f"D{r_b+3}", o.get("P_loss_ohl_kW", 0.0), "kW"),
+            _cell_lbl(f"E{r_b+3}", "kW"), _cell_fx(f"F{r_b+3}", f"Ic = {o['Ic_ohl_A']} A", "A"), _cell_st(f"G{r_b+3}", "PASS"),
+        ]))
+        r_tot = r_b + 4
+        br_rows.append(ExcelRowModel(row_id="m06_tot", row_num=r_tot, is_total=True, cells=[
+            _cell_lbl(f"A{r_tot}", "TỔNG CỘNG"), _cell_lbl(f"B{r_tot}", f"P_phát = {o['total_P_gen_MW']} MW"),
+            _cell_fx(f"C{r_tot}", f"ΔP = {o['total_P_loss_kW']} kW", "kW"), _cell_fx(f"D{r_tot}", f"{o['loss_pct']}%", "%", ft[0].latex, ft[0].substituted),
+            _cell_fx(f"E{r_tot}", f"Vmax = {o['V_max_pu']} pu", "pu"), _cell_fx(f"F{r_tot}", f"Ic = {o['Ic_total_A']} A", "A", ft[1].latex, ft[1].substituted),
+            _cell_st(f"G{r_tot}", res.overall_status),
+        ]))
+        s_ic = [
+            _group_row(1, f"KIỂM TRA CHẾ ĐỘ TRUNG TÍNH & THÔNG SỐ CHUNG {inputs.get('Un_kV', 35)} kV (QCVN 26:2025/BCT — FIX BUG-06)", 6),
+            ExcelRowModel(row_id="m06_u", row_num=2, cells=[_cell_lbl("A2", "Un"), _cell_lbl("B2", "Cấp điện áp mạng thu gom"), _cell_in("C2", inputs.get("Un_kV"), "Un_kV", "kV"), _cell_lbl("D2", "kV"), _cell_lbl("E2", "22 / 35 / 66 kV Biển / 110 kV"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m06_vs", row_num=3, cells=[_cell_lbl("A3", "V_slack"), _cell_lbl("B3", "Điện áp nút nguồn (TBA)"), _cell_in("C3", inputs.get("V_slack_pu"), "V_slack_pu", "pu"), _cell_lbl("D3", "pu"), _cell_lbl("E3", "0.90 – 1.10 pu"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m06_n1", row_num=4, cells=[_cell_lbl("A4", "Chế độ TT"), _cell_lbl("B4", "Chế độ nối đất trung tính"), _cell_in("C4", inputs.get("neutral_mode"), "neutral_mode", "", "select", [{"value": "isolated", "label": "Trung tính cách ly (≤10A)"}, {"value": "petersen", "label": "Cuộn Petersen"}, {"value": "ngr", "label": "Điện trở NGR"}, {"value": "solid", "label": "Nối đất trực tiếp"}]), _cell_lbl("D4", "-"), _cell_lbl("E4", str(o["fault_check_mode"])), _cell_st("F4", res.checks[0].status)]),
+            ExcelRowModel(row_id="m06_n2", row_num=5, cells=[_cell_lbl("A5", "Ic_GĐ2"), _cell_lbl("B5", "Dòng điện dung cộng thêm từ GĐ2"), _cell_in("C5", inputs.get("phase2_extra_Ic_A"), "phase2_extra_Ic_A", "A"), _cell_lbl("D5", "A"), _cell_lbl("E5", "Nếu vận hành chung thanh cái"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m06_n3", row_num=6, cells=[_cell_lbl("A6", "Scale P"), _cell_lbl("B6", "Hệ số công suất phát toàn mạng"), _cell_in("C6", inputs.get("power_scale"), "power_scale", "pu"), _cell_lbl("D6", "pu"), _cell_lbl("E6", "0.0 – 2.0 pu"), _cell_st("F6", "PASS")]),
+            ExcelRowModel(row_id="m06_n4", row_num=7, is_total=True, cells=[_cell_lbl("A7", "Ic_tổng"), _cell_lbl("B7", "Tổng dòng điện dung chạm đất (Đất + Biển + ĐZ + GĐ2)"), _cell_fx("C7", o["Ic_total_A"], "A", ft[1].latex, ft[1].substituted, "QCVN 26:2025"), _cell_lbl("D7", "A"), _cell_lbl("E7", f"Đất {o['Ic_cable_A']}A + Biển {o.get('Ic_submarine_A', 0)}A + ĐZ {o['Ic_ohl_A']}A"), _cell_st("F7", res.checks[0].status)]),
+        ]
+        sheets = [
+            ExcelSheetModel(sheet_id="wb06_drop", name="Drop voltage (Tuyến)", color="#2563eb", subtitle="Trào lưu BFS Π-model — Hỗ trợ phân nhánh & Cáp ngầm biển (Submarine)", columns=["Đoạn tuyến", "Từ → Đến [Loại]", "Chiều dài", "Dòng / Tổn thất", "Điện áp nút", "Tổn thất & Ic", "Đáp ứng"], rows=br_rows),
+            ExcelSheetModel(sheet_id="wb06_ic", name="Trung tính & Ic", color="#dc2626", subtitle="Kiểm tra QCVN 26:2025/BCT (Ic > 10 A) theo cấp điện áp", columns=["Ký hiệu", "Hạng mục", "Giá trị", "Đơn vị", "Diễn giải", "Đáp ứng"], rows=s_ic),
+            ExcelSheetModel(sheet_id="wb06_cat", name="Catalog Cáp", sheet_kind="catalog", color="#64748b", subtitle="Chọn hoặc '+ Thêm Cáp mới' (Cáp đất / Cáp biển) để nạp nhanh thành đoạn tuyến WB06"),
+            _make_appendix_sheet("WB06", f"PHỤ LỤC TÍNH TOÁN TRÀO LƯU MẠNG THU GOM & TRUNG TÍNH {inputs.get('Un_kV', 35)} kV", "collector_tree", {"Ic_total_A": o["Ic_total_A"], "Ic_cable_A": o["Ic_cable_A"], "Ic_submarine_A": o.get("Ic_submarine_A", 0), "Ic_ohl_A": o["Ic_ohl_A"], "loss_pct": o["loss_pct"], "V_max_pu": o["V_max_pu"], "neutral_mode": inputs.get("neutral_mode", "isolated")}, s_ic[1:], res),
+        ]
+
+    elif mod_id == "M07":
+        # Mirrors CSPK_Tính toán ĐG Kỳ Anh.xlsx: Tính Q tại POC | Cap100..Cap01 | Kiểm toán Kỳ Anh | Xuất phụ lục A4
+        env_rows: List[ExcelRowModel] = [_group_row(1, "QUÉT 21 ĐIỂM VẬN HÀNH P/Pn ∈ [0.01, 1.0] (Cap100 → Cap01 — TT 05/2025/TT-BCT)", 6)]
+        q_req = o["Q_req_poc_MVAr"]
+        for i, pt in enumerate(o.get("envelope", []), start=2):
+            ok_pt = (pt["Q_poc_max_with_svg"] >= q_req - 0.05) and (pt["Q_poc_min_with_svg"] <= -q_req + 0.05)
+            env_rows.append(ExcelRowModel(row_id=f"m07_e_{i}", row_num=i, cells=[
+                _cell_lbl(f"A{i}", f"Cap{int(round(pt['P_pu']*100)):02d}"),
+                _cell_fx(f"B{i}", pt["P_MW"], "MW"),
+                _cell_fx(f"C{i}", f"{pt['Q_poc_max_no_svg']} / {pt['Q_poc_min_no_svg']}", "MVAr"),
+                _cell_fx(f"D{i}", pt["Q_poc_max_with_svg"], "MVAr"),
+                _cell_fx(f"E{i}", pt["Q_poc_min_with_svg"], "MVAr"),
+                _cell_st(f"F{i}", "PASS" if ok_pt else "FAIL"),
+            ]))
+        s_poc = [
+            _group_row(1, "CẤU HÌNH NHÀ MÁY, MBA CHÍNH, ĐZ ĐẤU NỐI & SVG (TÙY CHỈNH TOÀN BỘ)", 6),
+            ExcelRowModel(row_id="m07_p1", row_num=2, cells=[_cell_lbl("A2", "Pn"), _cell_lbl("B2", "Công suất đặt nhà máy"), _cell_in("C2", inputs.get("P_rated_MW"), "P_rated_MW", "MW"), _cell_lbl("D2", "MW"), _cell_lbl("E2", f"Yêu cầu ±{q_req} MVAr (±0.33 pu)"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m07_p1b", row_num=3, cells=[_cell_lbl("A3", "N_WTG"), _cell_lbl("B3", "Số lượng tổ máy (Tuabin / Inverter)"), _cell_in("C3", inputs.get("n_wtg"), "n_wtg", "tổ"), _cell_lbl("D3", "tổ"), _cell_lbl("E3", f"Q_WTG = ±{inputs.get('wtg_q_cap_full_pu')} pu"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m07_p1c", row_num=4, cells=[_cell_lbl("A4", "U_thu"), _cell_lbl("B4", "Cấp điện áp mạng thu gom"), _cell_in("C4", inputs.get("U_collector_kV"), "U_collector_kV", "kV"), _cell_lbl("D4", "kV"), _cell_lbl("E4", f"U_POC = {inputs.get('U_poc_kV')} kV"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m07_p1d", row_num=5, cells=[_cell_lbl("A5", "U_POC"), _cell_lbl("B5", "Cấp điện áp điểm đấu nối POC"), _cell_in("C5", inputs.get("U_poc_kV"), "U_poc_kV", "kV"), _cell_lbl("D5", "kV"), _cell_lbl("E5", "110 / 220 / 500 kV"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m07_p1e", row_num=6, cells=[_cell_lbl("A6", "S_MBA"), _cell_lbl("B6", "Công suất MBA chính TBA"), _cell_in("C6", inputs.get("mba_main_Sn_MVA"), "mba_main_Sn_MVA", "MVA"), _cell_lbl("D6", "MVA"), _cell_lbl("E6", f"uk = {inputs.get('mba_main_uk_pct')}%"), _cell_st("F6", "PASS")]),
+            ExcelRowModel(row_id="m07_p1f", row_num=7, cells=[_cell_lbl("A7", "uk_MBA"), _cell_lbl("B7", "Điện áp ngắn mạch MBA chính"), _cell_in("C7", inputs.get("mba_main_uk_pct"), "mba_main_uk_pct", "%"), _cell_lbl("D7", "%"), _cell_lbl("E7", "Tổn thất ΔQ_MBA"), _cell_st("F7", "PASS")]),
+            ExcelRowModel(row_id="m07_p1g", row_num=8, cells=[_cell_lbl("A8", "L_đấu nối"), _cell_lbl("B8", "Chiều dài ĐZ đấu nối ra POC"), _cell_in("C8", inputs.get("export_line_L_km"), "export_line_L_km", "km"), _cell_lbl("D8", "km"), _cell_lbl("E8", f"X = {inputs.get('export_line_X_ohm_km')} Ω/km"), _cell_st("F8", "PASS")]),
+            ExcelRowModel(row_id="m07_p2", row_num=9, cells=[_cell_lbl("A9", "SVG"), _cell_lbl("B9", "Dung lượng SVG lắp đặt (±)"), _cell_in("C9", inputs.get("svg_installed_MVAr"), "svg_installed_MVAr", "MVAr"), _cell_lbl("D9", "MVAr"), _cell_lbl("E9", f"Tối ưu: ±{o['Q_svg_optimal_MVAr']} MVAr"), _cell_st("F9", res.overall_status)]),
+            _group_row(10, "KẾT QUẢ TỔNG HỢP CÔNG SUẤT PHẢN KHÁNG & TỐI ƯU SVG (FIX BUG-07 & BUG-08)", 6),
+            ExcelRowModel(row_id="m07_p3", row_num=11, cells=[_cell_lbl("A11", "Qc_cáp"), _cell_lbl("B11", "Công suất điện dung mạng thu gom (Đất/Biển/ĐZ)"), _cell_fx("C11", o["Qc_collector_kVAr"], "kVAr", ft[0].latex, ft[0].substituted, "Fix BUG-08"), _cell_lbl("D11", "kVAr"), _cell_lbl("E11", f"Chênh BUG-08: +{o['delta_Qc_bug08_kVAr']} kVAr"), _cell_st("F11", "PASS")]),
+            ExcelRowModel(row_id="m07_p4", row_num=12, is_total=True, cells=[_cell_lbl("A12", "Q_SVG,opt"), _cell_lbl("B12", "Dung lượng SVG tối ưu cần thiết"), _cell_fx("C12", o["Q_svg_optimal_MVAr"], "MVAr", ft[1].latex, ft[1].substituted, "TT 05/2025"), _cell_lbl("D12", "MVAr"), _cell_lbl("E12", f"Phát +{o['Q_svg_phat_MVAr']} / Hút -{o['Q_svg_hut_MVAr']}"), _cell_st("F12", res.overall_status)]),
+        ]
+        sheets = [
+            ExcelSheetModel(sheet_id="wb07_poc", name="Tính Q tại POC", color="#2563eb", subtitle="Cấu hình Nhà máy / TBA / MBA / SVG & kiểm toán BUG-08", columns=["Ký hiệu", "Hạng mục", "Giá trị", "Đơn vị", "Ghi chú", "Đáp ứng"], rows=s_poc),
+            ExcelSheetModel(sheet_id="wb07_cap", name="Cap100..Cap01 (21 điểm)", color="#0891b2", subtitle="Đường bao P–Q toàn dải công suất", columns=["Chế độ", "P (MW)", "Q_max/min (Không SVG)", "Q_max (Có SVG)", "Q_min (Có SVG)", "Đáp ứng"], rows=env_rows),
+            ExcelSheetModel(sheet_id="wb07_cat", name="Catalog Cáp", sheet_kind="catalog", color="#64748b", subtitle="Chọn hoặc '+ Thêm Cáp mới' (Cáp đất / Cáp biển) để nạp nhanh thành đoạn thu gom WB07"),
+            _make_appendix_sheet("WB07", "PHỤ LỤC CÂN BẰNG CÔNG SUẤT PHẢN KHÁNG & CHỌN SVG TẠI POC (TT 05/2025/TT-BCT)", "svg_poc", {"P_rated_MW": inputs.get("P_rated_MW", 100), "Qc_MVAr": o["Qc_collector_MVAr"], "Q_svg_opt": o["Q_svg_optimal_MVAr"], "Q_svg_inst": inputs.get("svg_installed_MVAr", 25), "Q_req": q_req}, s_poc[1:9], res),
+        ]
+
+    elif mod_id == "M08":
+        s_tb = [
+            _group_row(1, "THÔNG SỐ ĐỊA CHẤT 2 LỚP, LỚP ĐÁ DĂM, LƯỚI MÓNG & GIẾNG KHOAN SÂU (TÙY CHỈNH TOÀN BỘ)", 6),
+            ExcelRowModel(row_id="m08_1", row_num=2, cells=[_cell_lbl("A2", "ρ1"), _cell_lbl("B2", "Điện trở suất đất lớp trên ρ1"), _cell_in("C2", inputs.get("rho_1_ohm_m"), "rho_1_ohm_m", "Ω·m"), _cell_lbl("D2", "Ω·m"), _cell_lbl("E2", f"ρ_eff = {o['rho_eff_ohm_m']} Ω·m"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m08_1b", row_num=3, cells=[_cell_lbl("A3", "ρ2"), _cell_lbl("B3", "Điện trở suất đất lớp sâu ρ2"), _cell_in("C3", inputs.get("rho_2_ohm_m"), "rho_2_ohm_m", "Ω·m"), _cell_lbl("D3", "Ω·m"), _cell_lbl("E3", f"Chiều dày H1 = {inputs.get('h_layer1_m')} m"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m08_1c", row_num=4, cells=[_cell_lbl("A4", "H1"), _cell_lbl("B4", "Chiều dày lớp đất trên H1"), _cell_in("C4", inputs.get("h_layer1_m"), "h_layer1_m", "m"), _cell_lbl("D4", "m"), _cell_lbl("E4", "Mô hình 2 lớp IEEE 80"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m08_1d", row_num=5, cells=[_cell_lbl("A5", "ρ_s"), _cell_lbl("B5", "Điện trở suất lớp đá dăm bề mặt"), _cell_in("C5", inputs.get("rho_s_surface_ohm_m"), "rho_s_surface_ohm_m", "Ω·m"), _cell_lbl("D5", "Ω·m"), _cell_lbl("E5", f"Bề dày h_s = {inputs.get('h_s_surface_m')} m"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m08_2a", row_num=6, cells=[_cell_lbl("A6", "Lx / Ly"), _cell_lbl("B6", "Chiều dài lưới tiếp địa Lx"), _cell_in("C6", inputs.get("L_x_m"), "L_x_m", "m"), _cell_lbl("D6", "m"), _cell_lbl("E6", f"Ly = {inputs.get('L_y_m')} m"), _cell_st("F6", "PASS")]),
+            ExcelRowModel(row_id="m08_2b", row_num=7, cells=[_cell_lbl("A7", "Ly"), _cell_lbl("B7", "Chiều rộng lưới tiếp địa Ly"), _cell_in("C7", inputs.get("L_y_m"), "L_y_m", "m"), _cell_lbl("D7", "m"), _cell_lbl("E7", f"Diện tích A = {round(float(inputs.get('L_x_m', 22))*float(inputs.get('L_y_m', 22)), 1)} m²"), _cell_st("F7", "PASS")]),
+            ExcelRowModel(row_id="m08_2", row_num=8, cells=[_cell_lbl("A8", "D"), _cell_lbl("B8", "Bước ô lưới tiếp địa"), _cell_in("C8", inputs.get("D_spacing_m"), "D_spacing_m", "m"), _cell_lbl("D8", "m"), _cell_lbl("E8", f"Độ sâu chôn h = {inputs.get('h_burial_m')} m"), _cell_st("F8", "PASS")]),
+            ExcelRowModel(row_id="m08_2c", row_num=9, cells=[_cell_lbl("A9", "n_cọc"), _cell_lbl("B9", "Số cọc tiếp địa thường"), _cell_in("C9", inputs.get("n_rods"), "n_rods", "cọc"), _cell_lbl("D9", "cọc"), _cell_lbl("E9", f"L_cọc = {inputs.get('L_rod_m')} m"), _cell_st("F9", "PASS")]),
+            ExcelRowModel(row_id="m08_3", row_num=10, cells=[_cell_lbl("A10", "I_f"), _cell_lbl("B10", "Dòng ngắn mạch chạm đất I_fault"), _cell_in("C10", inputs.get("I_fault_kA"), "I_fault_kA", "kA"), _cell_lbl("D10", "kA"), _cell_lbl("E10", f"Hệ số phân dòng S_f = {inputs.get('S_f')}"), _cell_st("F10", "PASS")]),
+            ExcelRowModel(row_id="m08_3b", row_num=11, cells=[_cell_lbl("A11", "t_s"), _cell_lbl("B11", "Thời gian cắt sự cố ngắn mạch"), _cell_in("C11", inputs.get("t_s_s"), "t_s_s", "s"), _cell_lbl("D11", "s"), _cell_lbl("E11", "IEEE 80-2013"), _cell_st("F11", "PASS")]),
+            ExcelRowModel(row_id="m08_4", row_num=12, cells=[_cell_lbl("A12", "Giếng sâu"), _cell_lbl("B12", "Số giếng khoan sâu bổ sung"), _cell_in("C12", inputs.get("n_deep_wells"), "n_deep_wells", "giếng"), _cell_lbl("D12", "giếng"), _cell_lbl("E12", f"L={inputs.get('L_well_m')}m (Giảm {o['well_bug_reduction_pct']}% lỗi ngoặc)"), _cell_st("F12", "PASS")]),
+            _group_row(13, "KẾT QUẢ KIỂM TRA ĐỒNG THỜI OEM ≤ 10Ω / < 4Ω / IEEE 80-2013", 6),
+            ExcelRowModel(row_id="m08_r", row_num=14, is_total=True, cells=[_cell_lbl("A14", "R_g"), _cell_lbl("B14", "Điện trở nối đất tổng hợp"), _cell_fx("C14", o["R_total_ohm"], "Ω", ft[1].latex, ft[1].substituted, "IEC 61400-24"), _cell_lbl("D14", "Ω"), _cell_lbl("E14", f"k2={o['k2_schwarz']} (dấu -0.15)"), _cell_st("F14", res.checks[0].status)]),
+            ExcelRowModel(row_id="m08_em", row_num=15, is_total=True, cells=[_cell_lbl("A15", "Em / U_tx"), _cell_lbl("B15", "Điện áp tiếp xúc Em vs Cho phép"), _cell_fx("C15", o["E_m_V"], "V", ft[2].latex, ft[2].substituted, "IEEE 80-2013"), _cell_lbl("D15", "V"), _cell_lbl("E15", f"Giới hạn U_tx = {o['U_tx_V']} V"), _cell_st("F15", res.checks[-2].status)]),
+            ExcelRowModel(row_id="m08_es", row_num=16, cells=[_cell_lbl("A16", "Es / U_b"), _cell_lbl("B16", "Điện áp bước Es vs Cho phép"), _cell_fx("C16", o["E_s_V"], "V", ft[0].latex, ft[0].substituted, "IEEE 80-2013"), _cell_lbl("D16", "V"), _cell_lbl("E16", f"Giới hạn U_b = {o['U_b_V']} V"), _cell_st("F16", res.checks[-1].status)]),
+        ]
+        multi_rows: List[ExcelRowModel] = [_group_row(1, "TỔNG HỢP TIẾP ĐỊA TẤT CẢ TUABIN (TB1..TBn) & TRẠM BIẾN ÁP (TBA)", 6)]
+        for idx, st in enumerate(o.get("sites_summary", []), start=2):
+            multi_rows.append(ExcelRowModel(row_id=f"m08_site_{idx}", row_num=idx, cells=[
+                _cell_lbl(f"A{idx}", st.get("site_id", f"TB{idx-1}")),
+                _cell_fx(f"B{idx}", f"{st['rho_1_ohm_m']} / {st['rho_2_ohm_m']} Ω·m", "Ω·m"),
+                _cell_fx(f"C{idx}", st["R_total_ohm"], "Ω"),
+                _cell_fx(f"D{idx}", f"{st['E_m_V']} / {st['U_tx_V']} V", "V"),
+                _cell_fx(f"E{idx}", f"{st['E_s_V']} / {st['U_b_V']} V", "V"),
+                _cell_st(f"F{idx}", st["status"]),
+            ]))
+        sheets = [
+            ExcelSheetModel(sheet_id="wb08_tb1", name="WTG & TBA IEEE 80", color="#2563eb", subtitle="Chỉnh trực tiếp ρ1/ρ2/H1/đá dăm/lưới/giếng khoan sâu", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Tiêu chuẩn / Ghi chú", "Đáp ứng"], rows=s_tb),
+            ExcelSheetModel(sheet_id="wb08_sites", name="Nhiều TB / TBA", color="#7c3aed", subtitle="Danh sách tất cả Tuabin & TBA cấu hình tùy chỉnh", columns=["Vị trí (TB / TBA)", "ρ1 / ρ2 đất", "R_g (Ω)", "Em / U_tx (V)", "Es / U_b (V)", "Đáp ứng"], rows=multi_rows),
+            ExcelSheetModel(sheet_id="wb08_sum", name="Tổng hợp Kiểm tra", color="#0891b2", subtitle="Đánh giá đồng thời 3 ngưỡng an toàn", columns=["Mã", "Hạng mục", "Giá trị", "Giới hạn", "% Tải", "Đáp ứng"], rows=_checks_sheet_rows(res)),
+            _make_appendix_sheet("WB08", "PHỤ LỤC TÍNH TOÁN TIẾP ĐỊA MÓNG TUABIN GIÓ & TBA (IEEE STD 80-2013)", "earthing_grid", {"L_x": inputs.get("L_x_m", 22), "L_y": inputs.get("L_y_m", 22), "D": inputs.get("D_spacing_m", 4.4), "n_wells": inputs.get("n_deep_wells", 1), "R_g": o["R_total_ohm"], "E_m": o["E_m_V"], "U_tx": o["U_tx_V"]}, s_tb[1:8], res),
+        ]
+
+    elif mod_id == "M09":
+        # Mirrors Tinh_Toan_Duong_Day_TongHop_BieuDo_IEEE_IEC_QCVN.xlsx (5 Sub-Items fully editable)
+        acsr_opts = [{"value": k, "label": f"{v['name']} (R20={v['R20_ohm_km']} Ω/km, d={v['d_mm']}mm)"} for k, v in ACSR_CATALOG.items()]
+        opgw_opts = [{"value": k, "label": f"{v['name']} (I²t={v['I2t_kA2s']} kA²s)"} for k, v in OPGW_CATALOG.items()]
+        ins_opts = [{"value": k, "label": f"{v['name']} (D_bs={v['D_bs_mm']} mm)"} for k, v in INSULATOR_CATALOG.items()]
+        s_9a = [
+            _group_row(1, "HẠNG MỤC 9A: PHÁT NÓNG DÂY DẪN (QCVN 26:2025 & IEEE STD 738 — TÙY CHỈNH TOÀN BỘ)", 6),
+            ExcelRowModel(row_id="m09_a0", row_num=2, cells=[_cell_lbl("A2", "Un"), _cell_lbl("B2", "Cấp điện áp đường dây"), _cell_in("C2", inputs.get("Un_kV"), "Un_kV", "kV"), _cell_lbl("D2", "kV"), _cell_lbl("E2", f"Um = {inputs.get('Um_kV')} kV (22–500 kV)"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m09_a0b", row_num=3, cells=[_cell_lbl("A3", "Dây dẫn"), _cell_lbl("B3", "Chọn dây dẫn ACSR từ Catalog"), _cell_in("C3", inputs.get("acsr_id"), "acsr_id", "", "select", acsr_opts), _cell_lbl("D3", "-"), _cell_lbl("E3", f"R20={o['R20_ohm_km']} Ω/km"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m09_a1", row_num=4, cells=[_cell_lbl("A4", "v_gió"), _cell_lbl("B4", "Tốc độ gió tính toán"), _cell_in("C4", inputs.get("wind_speed_m_s"), "wind_speed_m_s", "m/s"), _cell_lbl("D4", "m/s"), _cell_lbl("E4", f"T_mt={inputs.get('T_amb_C')}°C, T_max={inputs.get('T_cond_max_C')}°C"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m09_a1b", row_num=5, cells=[_cell_lbl("A5", "T_mt"), _cell_lbl("B5", "Nhiệt độ môi trường"), _cell_in("C5", inputs.get("T_amb_C"), "T_amb_C", "°C"), _cell_lbl("D5", "°C"), _cell_lbl("E5", f"Cao độ {inputs.get('elevation_m')} m"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m09_a2", row_num=6, cells=[_cell_lbl("A6", "I_load"), _cell_lbl("B6", "Dòng tải thiết kế ĐZ"), _cell_in("C6", inputs.get("I_load_A"), "I_load_A", "A"), _cell_lbl("D6", "A"), _cell_lbl("E6", f"I_QCVN={o['I_qcvn_A']} A | I_IEEE={o['I_ieee738_A']} A"), _cell_st("F6", res.checks[0].status)]),
+        ]
+        s_9b = [
+            _group_row(1, "HẠNG MỤC 9B: THÔNG SỐ CHỌN DÂY CHỐNG SÉT OPGW & MA TRẬN 6 KỊCH BẢN (FIX BUG-12)", 6),
+            ExcelRowModel(row_id="m09_b_in1", row_num=2, cells=[_cell_lbl("A2", "OPGW"), _cell_lbl("B2", "Chọn cáp quang chống sét OPGW"), _cell_in("C2", inputs.get("opgw_id"), "opgw_id", "", "select", opgw_opts), _cell_lbl("D2", "-"), _cell_lbl("E2", f"t_max={o['t_max_opgw_s']} s"), _cell_st("F2", res.checks[1].status)]),
+            ExcelRowModel(row_id="m09_b_in2", row_num=3, cells=[_cell_lbl("A3", "I_nm 1P"), _cell_lbl("B3", "Dòng ngắn mạch 1 pha chạm đất"), _cell_in("C3", inputs.get("Isc_1p_kA"), "Isc_1p_kA", "kA"), _cell_lbl("D3", "kA"), _cell_lbl("E3", f"t_cắt = {inputs.get('t_opgw_s')} s, kp = {inputs.get('k_p_split')}"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m09_b_in3", row_num=4, cells=[_cell_lbl("A4", "t_cắt"), _cell_lbl("B4", "Thời gian chịu ngắn mạch OPGW"), _cell_in("C4", inputs.get("t_opgw_s"), "t_opgw_s", "s"), _cell_lbl("D4", "s"), _cell_lbl("E4", "0.1 – 1.0 s"), _cell_st("F4", "PASS")]),
+            _group_row(5, "MA TRẬN 6 KỊCH BẢN NGẮN MẠCH OPGW", 6),
+        ]
+        for idx, m in enumerate(o.get("opgw_matrix", []), start=6):
+            s_9b.append(ExcelRowModel(row_id=f"m09_b_{idx}", row_num=idx, cells=[_cell_lbl(f"A{idx}", m["scenario"]), _cell_lbl(f"B{idx}", o["opgw_name"]), _cell_fx(f"C{idx}", m["I_cp_kA"], "kA", ft[1].latex, ft[1].substituted), _cell_fx(f"D{idx}", m["I_req_kA"], "kA"), _cell_lbl(f"E{idx}", f"t_max={o['t_max_opgw_s']}s"), _cell_st(f"F{idx}", m["status"])]))
+        s_9c = [
+            _group_row(1, "HẠNG MỤC 9C: ỨNG SUẤT & ĐỘ VÕNG CARDANO + TỰ CHUYỂN L ≥ L_3k (FIX BUG-13)", 6),
+            ExcelRowModel(row_id="m09_c1", row_num=2, cells=[_cell_lbl("A2", "L"), _cell_lbl("B2", "Khoảng cột thiết kế"), _cell_in("C2", inputs.get("span_L_m"), "span_L_m", "m"), _cell_lbl("D2", "m"), _cell_lbl("E2", f"L_3k = {o['L_3k_m']} m ({o['base_state']})"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m09_c2", row_num=3, cells=[_cell_lbl("A3", "H_treo"), _cell_lbl("B3", "Chiều cao điểm treo dây thấp nhất"), _cell_in("C3", inputs.get("H_attach_m"), "H_attach_m", "m"), _cell_lbl("D3", "m"), _cell_lbl("E3", f"H_đất = {o['H_ground_m']} m ≥ {o['H_qcvn_min_m']} m"), _cell_st("F3", res.checks[2].status)]),
+            ExcelRowModel(row_id="m09_c2b", row_num=4, cells=[_cell_lbl("A4", "Q_tc gió"), _cell_lbl("B4", "Áp lực gió tiêu chuẩn vùng gió"), _cell_in("C4", inputs.get("Q_tc_wind_daN_m2"), "Q_tc_wind_daN_m2", "daN/m²"), _cell_lbl("D4", "daN/m²"), _cell_lbl("E4", f"Địa hình loại {inputs.get('terrain')}"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m09_c2c", row_num=5, cells=[_cell_lbl("A5", "Địa hình"), _cell_lbl("B5", "Dạng địa hình (TCVN 2737 / QCVN)"), _cell_in("C5", inputs.get("terrain"), "terrain", "", "select", [{"value": "A", "label": "Địa hình A (Trống trải / Biển)"}, {"value": "B", "label": "Địa hình B (Trung bình)"}, {"value": "C", "label": "Địa hình C (Che chắn / Đô thị)"}]), _cell_lbl("D5", "-"), _cell_lbl("E5", "Hệ số k_z"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m09_c3", row_num=6, is_total=True, cells=[_cell_lbl("A6", "f_max / σ2"), _cell_lbl("B6", "Độ võng cực đại & Ứng suất gió bão"), _cell_fx("C6", f"f={o['sag_maxT_m']}m | σ2={o['sigma_m2_daN_mm2']}", "m / daN/mm²", ft[2].latex, ft[2].substituted, "Cardano"), _cell_lbl("D6", "m"), _cell_lbl("E6", f"Residual = {o['cardano_residual']:.2e}"), _cell_st("F6", res.checks[2].status)]),
+        ]
+        s_9d = [
+            _group_row(1, "HẠNG MỤC 9D: CHỌN CHUỖI CÁCH ĐIỆN & PHỤ KIỆN (IEC 60815)", 6),
+            ExcelRowModel(row_id="m09_d1", row_num=2, cells=[_cell_lbl("A2", "Bát sứ"), _cell_lbl("B2", "Chọn loại bát cách điện"), _cell_in("C2", inputs.get("insulator_id"), "insulator_id", "", "select", ins_opts), _cell_lbl("D2", "-"), _cell_lbl("E2", f"Tỷ số đường rò = {o['creepage_ratio']}"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m09_d2", row_num=3, cells=[_cell_lbl("A3", "Mức ô nhiễm"), _cell_lbl("B3", "Cấp độ ô nhiễm môi trường"), _cell_in("C3", inputs.get("pollution_level"), "pollution_level", "", "select", [{"value": "I_Light", "label": "Cấp I — Nhẹ (16 mm/kV)"}, {"value": "II_Medium", "label": "Cấp II — Trung bình (20 mm/kV)"}, {"value": "III_Heavy", "label": "Cấp III — Nặng / Ven biển (25 mm/kV)"}, {"value": "IV_VeryHeavy", "label": "Cấp IV — Rất nặng (31 mm/kV)"}]), _cell_lbl("D3", "-"), _cell_lbl("E3", f"Lực yêu cầu F_ins = {o['F_ins_req_kN']} kN"), _cell_st("F3", res.checks[3].status)]),
+            ExcelRowModel(row_id="m09_d3", row_num=4, is_total=True, cells=[_cell_lbl("A4", "Chuỗi Đỡ/Neo"), _cell_lbl("B4", "Số bát cách điện chọn (Đỡ / Neo)"), _cell_fx("C4", f"{o['n_do']} bát đỡ | {o['n_neo']} bát neo", "bát"), _cell_lbl("D4", "bát"), _cell_lbl("E4", f"p2 gió = {o['p2_wind_daN_m']} daN/m"), _cell_st("F4", res.checks[3].status)]),
+        ]
+        s_9e = [
+            _group_row(1, "HẠNG MỤC 9E: NỐI ĐẤT CỘT ĐƯỜNG DÂY TRÊN KHÔNG (QCVN 26:2025/BCT)", 6),
+            ExcelRowModel(row_id="m09_e1", row_num=2, cells=[_cell_lbl("A2", "ρ_đất"), _cell_lbl("B2", "Điện trở suất đất tại móng cột"), _cell_in("C2", inputs.get("rho_soil_ohm_m"), "rho_soil_ohm_m", "Ω·m"), _cell_lbl("D2", "Ω·m"), _cell_lbl("E2", f"Ngưỡng R_cp = {o['R_cp_ohm']} Ω"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m09_e2", row_num=3, cells=[_cell_lbl("A3", "Số tia"), _cell_lbl("B3", "Số tia tiếp địa kéo dài"), _cell_in("C3", inputs.get("n_rays"), "n_rays", "tia"), _cell_lbl("D3", "tia"), _cell_lbl("E3", "2 – 8 tia"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m09_e3", row_num=4, cells=[_cell_lbl("A4", "L_tia"), _cell_lbl("B4", "Chiều dài mỗi tia tiếp địa"), _cell_in("C4", inputs.get("L_ray_m"), "L_ray_m", "m"), _cell_lbl("D4", "m"), _cell_lbl("E4", f"San-Earth = {inputs.get('use_san_earth')}"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m09_e4", row_num=5, is_total=True, cells=[_cell_lbl("A5", "R_ht"), _cell_lbl("B5", "Điện trở nối đất cột tổng hợp"), _cell_fx("C5", o["R_ht_ohm"], "Ω"), _cell_lbl("D5", "Ω"), _cell_lbl("E5", f"Yêu cầu ≤ {o['R_cp_ohm']} Ω"), _cell_st("F5", res.checks[4].status)]),
+        ]
+        sheets = [
+            ExcelSheetModel(sheet_id="wb09_s0", name="0_Tổng hợp 5 HM", color="#2563eb", subtitle="Khớp Tinh_Toan_Duong_Day_TongHop_BieuDo_IEEE_IEC_QCVN.xlsx", columns=["Mã", "Hạng mục", "Giá trị", "Giới hạn", "% Tải", "Đáp ứng"], rows=_checks_sheet_rows(res)),
+            ExcelSheetModel(sheet_id="wb09_9a", name="1_Phát nóng", color="#16a34a", subtitle="9A: QCVN 26:2025 vs IEEE 738 (Tùy chỉnh ACSR / Gió / Nhiệt độ)", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Kết quả", "Đáp ứng"], rows=s_9a),
+            ExcelSheetModel(sheet_id="wb09_9b", name="2_OPGW", color="#d97706", subtitle="9B: Chọn OPGW & Ma trận 6 kịch bản ngắn mạch", columns=["Kịch bản", "Loại dây", "I_cp (kA)", "kp·I_nm (kA)", "t_max", "Đáp ứng"], rows=s_9b),
+            ExcelSheetModel(sheet_id="wb09_9c", name="3_Ứng suất Độ võng", color="#7c3aed", subtitle="9C: Nghiệm giải tích Cardano bậc 3 (Tùy chỉnh L, H_treo, Gió, Địa hình)", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Ghi chú", "Đáp ứng"], rows=s_9c),
+            ExcelSheetModel(sheet_id="wb09_9d", name="4_Cách điện", color="#0891b2", subtitle="9D: Chọn bát sứ & cấp ô nhiễm IEC 60815", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Ghi chú", "Đáp ứng"], rows=s_9d),
+            ExcelSheetModel(sheet_id="wb09_9e", name="5_Nối đất ĐZ", color="#dc2626", subtitle="9E: Tiếp địa móng cột ĐZ theo ρ_đất & số tia", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Ghi chú", "Đáp ứng"], rows=s_9e),
+            _make_appendix_sheet("WB09", f"PHỤ LỤC THIẾT KẾ ĐƯỜNG DÂY TẢI ĐIỆN TRÊN KHÔNG {inputs.get('Un_kV', 110)} kV (5 HẠNG MỤC)", "ohl_catenary", {"span_L": inputs.get("span_L_m", 120), "sag_m": o["sag_maxT_m"], "H_attach": inputs.get("H_attach_m", 14), "H_ground": o["H_ground_m"], "n_do": o["n_do"], "n_neo": o["n_neo"], "R_ht": o["R_ht_ohm"]}, s_9a[1:] + s_9c[1:4], res),
+        ]
+
+    else:  # M10
+        # Mirrors MoHinh_PTKKT_DPPA_6_CauHinh_IRR_FIRR_EIRR.xlsx
+        s_six = [_group_row(1, "BẢNG TỔNG HỢP SO SÁNH 6 CẤU HÌNH NLTT & DPPA (FIX BUG-14: FCFF / FCFE / ECF)", 6)]
+        for idx, c6 in enumerate(o.get("six_configs", []), start=2):
+            ok6 = (c6["project_firr_pct"] or 0) > o["wacc_pct"]
+            s_six.append(ExcelRowModel(row_id=f"m10_c_{idx}", row_num=idx, cells=[
+                _cell_lbl(f"A{idx}", c6["label"]),
+                _cell_fx(f"B{idx}", c6["project_firr_pct"] if c6["project_firr_pct"] is not None else "N/A", "%", ft[0].latex, ft[0].substituted),
+                _cell_fx(f"C{idx}", c6["equity_firr_pct"] if c6["equity_firr_pct"] is not None else "N/A", "%"),
+                _cell_fx(f"D{idx}", c6["eirr_pct"] if c6["eirr_pct"] is not None else "N/A", "%", ft[1].latex, ft[1].substituted),
+                _cell_fx(f"E{idx}", f"{c6['lcoe_USD_MWh']} USD/MWh", "USD/MWh"),
+                _cell_st(f"F{idx}", "PASS" if ok6 else "FAIL"),
+            ]))
+        s_in10 = [
+            _group_row(1, "THÔNG SỐ ĐẦU VÀO MÔ HÌNH TÀI CHÍNH DPPA 22 KỲ (SỬA TRỰC TIẾP)", 6),
+            ExcelRowModel(row_id="m10_i1", row_num=2, cells=[_cell_lbl("A2", "P_wind"), _cell_lbl("B2", "Công suất điện gió"), _cell_in("C2", inputs.get("P_wind_MW"), "P_wind_MW", "MW"), _cell_lbl("D2", "MW"), _cell_lbl("E2", f"CF={inputs.get('cf_wind_pct')}%"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m10_i2", row_num=3, cells=[_cell_lbl("A3", "P_DPPA"), _cell_lbl("B3", "Giá bán điện DPPA"), _cell_in("C3", inputs.get("dppa_price_USD_MWh"), "dppa_price_USD_MWh", "USD/MWh"), _cell_lbl("D3", "USD/MWh"), _cell_lbl("E3", "NĐ 57/2025/NĐ-CP"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m10_i3", row_num=4, cells=[_cell_lbl("A4", "k_loss"), _cell_lbl("B4", "Tổn thất mạng thu gom (từ WB06)"), _cell_in("C4", inputs.get("k_loss_pct"), "k_loss_pct", "%"), _cell_lbl("D4", "%"), _cell_lbl("E4", "Liên kết DAG WB06"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m10_i4", row_num=5, cells=[_cell_lbl("A5", "Curtail"), _cell_lbl("B5", "Tỷ lệ cắt giảm công suất"), _cell_in("C5", inputs.get("curtailment_pct"), "curtailment_pct", "%"), _cell_lbl("D5", "%"), _cell_lbl("E5", "Giảm 50% nếu có BESS"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m10_i5", row_num=6, cells=[_cell_lbl("A6", "r_debt"), _cell_lbl("B6", "Lãi suất vay thương mại"), _cell_in("C6", inputs.get("interest_rate_pct"), "interest_rate_pct", "%/năm"), _cell_lbl("D6", "%/năm"), _cell_lbl("E6", f"WACC = {o['wacc_pct']}%"), _cell_st("F6", "PASS")]),
+        ]
+        s_cf = [_group_row(1, "BẢNG DÒNG TIỀN 22 KỲ (Dev, XD, Năm 1..20 — MUSD)", 6)]
+        periods = ["Dev", "XD"] + [f"Năm {i}" for i in range(1, len(o.get("fcff_MUSD", [])) - 1)]
+        for i, per in enumerate(periods):
+            r = i + 2
+            s_cf.append(ExcelRowModel(row_id=f"m10_cf_{i}", row_num=r, cells=[
+                _cell_lbl(f"A{r}", per),
+                _cell_fx(f"B{r}", o["fcff_MUSD"][i], "MUSD"),
+                _cell_fx(f"C{r}", o["fcfe_MUSD"][i], "MUSD"),
+                _cell_fx(f"D{r}", o["ecf_MUSD"][i], "MUSD"),
+                _cell_fx(f"E{r}", o["cum_fcff_MUSD"][i], "MUSD"),
+                _cell_st(f"F{r}", "PASS" if o["cum_fcff_MUSD"][i] >= 0 else "WARN"),
+            ]))
+        sheets = [
+            ExcelSheetModel(sheet_id="wb10_sum", name="TongHop_SoSanh (6 CH)", color="#2563eb", subtitle="Khớp MoHinh_PTKKT_DPPA_6_CauHinh_IRR_FIRR_EIRR.xlsx", columns=["Cấu hình", "Project FIRR (%)", "Equity FIRR (%)", "EIRR (%)", "LCOE", "Khả thi"], rows=s_six),
+            ExcelSheetModel(sheet_id="wb10_in", name="1_Thông số DPPA", color="#0891b2", subtitle="Thông số đầu vào tài chính & kinh tế", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Ghi chú", "Trạng thái"], rows=s_in10),
+            ExcelSheetModel(sheet_id="wb10_cf", name="2_Dòng tiền 22 kỳ", color="#16a34a", subtitle="Tách bạch FCFF, FCFE, ECF (SCF=0.90)", columns=["Kỳ", "FCFF (MUSD)", "FCFE (MUSD)", "ECF (MUSD)", "FCFF Tích lũy", "Hoàn vốn"], rows=s_cf),
+            _make_appendix_sheet("WB10", "PHỤ LỤC PHÂN TÍCH KINH TẾ – TÀI CHÍNH NLTT & DPPA 6 CẤU HÌNH", "dppa_summary", {"pfirr": o["project_firr_pct"], "efirr": o["equity_firr_pct"], "eirr": o["eirr_pct"], "wacc": o["wacc_pct"], "lcoe": o["lcoe_USD_MWh"], "payback": o["payback_yr"]}, s_in10[1:], res),
+        ]
+
+    res.sheets = sheets
+    return res

@@ -1,0 +1,15 @@
+========================================================================
+CHỈ CẦN COPY ĐOẠN DƯỚI ĐÂY VÀ DÁN VÀO KHUNG CHAT GOOGLE ANTIGRAVITY
+========================================================================
+
+--- LỆNH AUTOPILOT DUY NHẤT (DÙNG KHI BẮT ĐẦU) ---
+
+Hãy chạy toàn trình quy trình /build-excel-ui-autopilot theo đúng file .agents/workflows/build-excel-ui-autopilot.md, SPEC_V3.md và GEMINI.md.
+Trước tiên hãy quét toàn bộ các file Excel mẫu, Catalog PDF, Tiêu chuẩn và Hình vẽ tôi đã đặt trong thư mục reference_library/ để lấy dữ liệu thiết kế và bố cục bảng tính.
+Xây dựng Web App có giao diện giống các Sheet trong Excel (có thanh Sheet Tabs ở dưới, thanh công thức fx ở trên, sửa trực tiếp trên ô bảng tính và trang Phụ lục A4, kèm khung biểu đồ tương quan & hình vẽ cập nhật tức thời cho từng nhóm tính toán).
+Bạn được toàn quyền tự tạo backend/.venv bằng Python 3.12+, cài thư viện, lập trình đủ 10 Workbooks, tự chạy pytest, npm run build và Double-Check 6 lớp để sửa sạch mọi lỗi, sau đó tạo sẵn file START_APP.bat ở thư mục gốc để tôi nhấn đúp chuột là dùng ngay. Không cần hỏi xác nhận giữa các bước.
+
+
+--- LỆNH TIẾP TỤC (NẾU AGENT TẠM DỪNG GIỮA CHỪNG) ---
+
+Tiếp tục thực hiện bước tiếp theo trong .agents/workflows/build-excel-ui-autopilot.md, tự chạy test và sửa lỗi cho đến khi hoàn tất 100% và tạo xong START_APP.bat.
