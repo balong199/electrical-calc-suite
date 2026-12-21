@@ -253,41 +253,61 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
   const handleApplyCatalogCable = async (cable: Record<string, unknown>) => {
     const patch: Record<string, unknown> = {};
     if ("cable_id" in inputs) patch.cable_id = cable.id;
-    const isSub = Boolean(cable.is_submarine);
+    const isSub = Boolean(cable.is_submarine) || String(cable.application) === "submarine_cable";
+    const geo = (cable.geometry && typeof cable.geometry === "object" ? cable.geometry : {}) as Record<string, unknown>;
+    const unKv = Number(cable.Un_kV || 35);
+    const umKv = Number(cable.Um_kV || (unKv >= 400 ? 550 : unKv >= 200 ? 245 : unKv >= 100 ? 123 : unKv >= 60 ? 72.5 : unKv >= 30 ? 40.5 : unKv >= 15 ? 24 : 1.2));
+
     if (wbId === "WB01" || wbId === "WB02") {
-      patch.Un_kV = cable.Un_kV;
+      patch.route_type = isSub ? "submarine_cable" : "onshore_cable";
+      patch.Un_kV = unKv;
       patch.conductor_material = cable.conductor_material;
-      patch.r_c_mm = cable.r_c_mm;
-      patch.r_i_mm = cable.r_i_mm;
-      patch.R20_ohm_km = cable.R20_ohm_km;
+      patch.section_mm2 = Number(cable.section_mm2 || 300);
+      patch.r_c_mm = Number(cable.r_c_mm || 10.2);
+      patch.r_i_mm = Number(cable.r_i_mm || 20.7);
+      patch.R20_ohm_km = Number(cable.R20_ohm_km || 0.0601);
       if (wbId === "WB01") {
-        patch.section_mm2 = cable.section_mm2;
-        patch.r_screen_mm = cable.sheath_r_mean_mm;
-        patch.eps_r = cable.eps_r;
+        patch.mode = "cable";
+        patch.r_screen_mm = Number(cable.sheath_r_mean_mm || Number(cable.r_i_mm || 20.7) + 1.5);
+        patch.eps_r = Number(cable.eps_r || 2.5);
+        if (cable.C_uF_km) patch.C_override_uF_km = Number(cable.C_uF_km);
+        if (cable.d_outer_mm) patch.S_phase_mm = Math.max(Number(cable.d_outer_mm), Number(inputs.S_phase_mm || 100));
       } else {
-        patch.C_uF_km = cable.C_uF_km;
-        patch.tan_d = cable.tan_d;
-        patch.d_outer_mm = cable.d_outer_mm;
-        patch.I_load_A = Math.round(Number(cable.I_amp_A || 800) * 0.85);
-        if (isSub && Number(inputs.j_tube_air_gap_mm ?? 0) === 0) {
-          patch.j_tube_air_gap_mm = 30;
+        patch.C_uF_km = Number(cable.C_uF_km || 0.2);
+        patch.tan_d = Number(cable.tan_d || 0.001);
+        patch.d_outer_mm = Number(cable.d_outer_mm || 80);
+        patch.I_load_A = Math.round(Number(cable.I_amp_A || 600) * 0.85);
+        if (isSub) {
+          patch.rho_T_K_m_W = 0.75;
+          if (Number(inputs.j_tube_air_gap_mm ?? 0) === 0) patch.j_tube_air_gap_mm = 30;
+        } else {
+          patch.j_tube_air_gap_mm = 0;
         }
       }
     } else if (wbId === "WB03") {
+      patch.route_type = isSub ? "submarine_cable" : "onshore_cable";
+      patch.wb_link_source = `CatalogDB (${String(cable.manufacturer || "Master")} — ${String(cable.id)})`;
       patch.conductor_material = cable.conductor_material;
-      patch.S_cond_mm2 = cable.section_mm2;
-      patch.sheath_material = cable.sheath_material;
-      patch.S_sheath_mm2 = cable.sheath_section_mm2;
-      patch.delta_sheath_mm = cable.sheath_thickness_mm;
-      if ("is_submarine_3core" in inputs) patch.is_submarine_3core = isSub && Number(cable.cores ?? 1) === 3;
+      patch.S_cond_mm2 = Number(cable.section_mm2 || 300);
+      if (geo.d_conductor_mm) patch.d_cond_mm = Number(geo.d_conductor_mm);
+      patch.sheath_type = String(cable.sheath_type || (String(cable.screen_type) === "copper_wire_screen" ? "wire_5_3" : "tube_6_1"));
+      patch.sheath_material = String(cable.sheath_material || "Pb");
+      patch.S_sheath_mm2 = Number(cable.sheath_section_mm2 || 120);
+      patch.delta_sheath_mm = Number(cable.sheath_thickness_mm || 1.8);
+      if (cable.S_1wire_mm2) patch.S_1wire_mm2 = Number(cable.S_1wire_mm2);
+      const armSec = Number(cable.armour_section_mm2 || 0);
+      patch.S_armour_mm2 = armSec;
+      patch.share_mode = armSec > 0 ? "resistive_G" : "none";
+      if (cable.armour_material) patch.armour_material = String(cable.armour_material);
+      if (cable.d_outer_mm) patch.S_phase_m = Number(Math.max(0.03, Number(cable.d_outer_mm) / 1000.0).toFixed(3));
     } else if (wbId === "WB04") {
+      patch.Un_kV = unKv;
       patch.I_load_A = Math.round(Number(cable.I_amp_A || 800) * 0.85);
-      if ("r_sheath_mean_mm" in inputs && cable.sheath_r_mean_mm) patch.r_sheath_mean_mm = cable.sheath_r_mean_mm;
-      if ("S_phase_mm" in inputs && cable.d_outer_mm) patch.S_phase_mm = Math.max(Number(cable.d_outer_mm), Number(inputs.S_phase_mm ?? 150));
+      if (cable.sheath_r_mean_mm) patch.r_sheath_mean_mm = Number(cable.sheath_r_mean_mm);
+      if (cable.d_outer_mm) patch.S_phase_mm = Math.max(Number(cable.d_outer_mm) * 1.15, Number(cable.sheath_r_mean_mm || 25) * 2.15);
     } else if (wbId === "WB05") {
-      const un = Number(cable.Un_kV || 220);
-      patch.Un_kV = un;
-      patch.Um_kV = un >= 500 ? 550 : un >= 220 ? 245 : un >= 110 ? 123 : un >= 66 ? 72.5 : 40.5;
+      patch.Un_kV = unKv;
+      patch.Um_kV = umKv;
     } else if (wbId === "WB06") {
       const branches = (Array.isArray(inputs.branches) ? inputs.branches : []) as Record<string, unknown>[];
       const n = branches.length + 1;
@@ -297,6 +317,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
         from_node: lastNode,
         to_node: `T${n}`,
         line_type: isSub ? "submarine" : "cable",
+        catalog_id: String(cable.id || ""),
         material: String(cable.conductor_material || "Cu"),
         length_km: 1.5,
         R20_ohm_km: Number(cable.R20_ohm_km || 0.06),
@@ -317,6 +338,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
         {
           segment_id: `F${n}_${isSub ? "BIEN" : "CAP"}`,
           segment_type: isSub ? "submarine" : "cable",
+          catalog_id: String(cable.id || ""),
           length_km: 2.0,
           B_mS_km: bMs,
           X_ohm_km: Number(cable.X_ohm_km || 0.115),
@@ -436,6 +458,24 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
               {currentUser.full_name}
             </span>
+          )}
+          {isCableWb && (
+            <button
+              type="button"
+              onClick={() => {
+                const idx = sheets.findIndex((s) => s.sheet_kind === "catalog");
+                if (idx >= 0) {
+                  setCustomPanelOpen(false);
+                  setSldTabActive(false);
+                  setActiveSheetIdx(idx);
+                }
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-teal-600 hover:bg-teal-500 text-white border border-teal-400/50 shadow-sm"
+              title="Mở bộ lọc Master Cable Catalog (Biển/Bờ, LV/MV/HV/EHV, LS VINA/ZTT/CADI-SUN...)"
+            >
+              <Database className="w-3.5 h-3.5" />
+              <span>Catalog Cáp ({catalog?.cables?.length ?? 100}+)</span>
+            </button>
           )}
           <button
             type="button"
@@ -835,6 +875,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
               ) : (
                 <div className="flex flex-col min-h-full">
                   <ExcelGridSheet
+                    wbId={wbId}
                     sheet={activeSheet}
                     selectedCellRef={selectedCell?.ref || null}
                     onSelectCell={setSelectedCell}

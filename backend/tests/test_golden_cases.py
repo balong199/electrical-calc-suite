@@ -380,3 +380,77 @@ def test_unified_3_route_types_and_dag_v32():
         assert target in imp["recalc_wb_order"]
     dag = client.get("/api/v1/dag").json()
     assert dag["is_acyclic"] is True
+
+
+def test_master_cable_catalog_v33_50plus_skus_filter_and_wb01_to_wb07():
+    import math
+    # 1. Verify 50+ (80+) unique cables loaded, zero NaN, strict SI geometry
+    res_all = client.get("/api/v1/catalog/cables")
+    assert res_all.status_code == 200
+    payload = res_all.json()
+    assert payload["total"] >= 56
+    cables = payload["cables"]
+    ids = [c["id"] for c in cables]
+    assert len(ids) == len(set(ids)), "Duplicate cable IDs detected"
+    for c in cables:
+        assert c["r_i_mm"] > c["r_c_mm"] > 0
+        assert c["d_outer_mm"] > 2.0 * c["r_i_mm"]
+        assert c["R20_ohm_km"] > 0 and c["C_uF_km"] > 0 and c["I_amp_A"] > 0
+        for k, v in c.items():
+            if isinstance(v, float):
+                assert math.isfinite(v), f"Non-finite {k} in {c['id']}"
+
+    # 2. Verify smart query filtering (application, voltage_class, manufacturer, screen_type, search)
+    r_sub_hv = client.get("/api/v1/catalog/cables?application=submarine_cable&voltage_class=HV").json()
+    assert r_sub_hv["filtered"] >= 1
+    assert all(c["application"] == "submarine_cable" and c["voltage_class"] == "HV" for c in r_sub_hv["cables"])
+
+    r_lsvina_lead = client.get("/api/v1/catalog/cables?manufacturer=LS%20VINA&screen_type=lead_sheath").json()
+    assert r_lsvina_lead["filtered"] >= 10
+    assert all(c["screen_type"] == "lead_sheath" for c in r_lsvina_lead["cables"])
+
+    r_lsvina_cws = client.get("/api/v1/catalog/cables?manufacturer=LS%20VINA&screen_type=copper_wire_screen").json()
+    assert r_lsvina_cws["filtered"] >= 10
+
+    r_lv = client.get("/api/v1/catalog/cables?voltage_class=LV").json()
+    assert r_lv["filtered"] >= 10
+
+    # 3. End-to-end calculation checks across WB01..WB07 using representative SKUs:
+    # LS VINA 110kV Lead, LS VINA 110kV CWS, ZTT Submarine 35kV/66kV/220kV, LV 0.6/1kV
+    by_id = {c["id"]: c for c in cables}
+    sample_ids = [
+        "LSVINA_110kV_1x630_LEAD",
+        "LSVINA_110kV_1x630_CWS",
+        "ZTT_SUB_35kV_3x300_LEAD",
+        "ZTT_SUB_66kV_3x400_CWS",
+        "LV_1kV_4x240_CU_XLPE",
+    ]
+    for cid in sample_ids:
+        assert cid in by_id, f"Missing expected master SKU {cid}"
+        c = by_id[cid]
+
+        # WB01
+        d1 = client.get("/api/v1/defaults/WB01").json()["defaults"]
+        d1.update({"Un_kV": c["Un_kV"], "conductor_material": c["conductor_material"], "section_mm2": c["section_mm2"], "r_c_mm": c["r_c_mm"], "r_i_mm": c["r_i_mm"], "r_screen_mm": c["sheath_r_mean_mm"], "R20_ohm_km": c["R20_ohm_km"], "C_override_uF_km": c["C_uF_km"]})
+        r1 = client.post("/api/v1/calc/WB01", json=d1)
+        assert r1.status_code == 200, f"WB01 failed for {cid}: {r1.text}"
+
+        # WB02
+        d2 = client.get("/api/v1/defaults/WB02").json()["defaults"]
+        d2.update({"Un_kV": c["Un_kV"], "conductor_material": c["conductor_material"], "section_mm2": c["section_mm2"], "r_c_mm": c["r_c_mm"], "r_i_mm": c["r_i_mm"], "d_outer_mm": c["d_outer_mm"], "R20_ohm_km": c["R20_ohm_km"], "C_uF_km": c["C_uF_km"], "tan_d": c["tan_d"], "I_load_A": round(c["I_amp_A"] * 0.8, 1)})
+        r2 = client.post("/api/v1/calc/WB02", json=d2)
+        assert r2.status_code == 200, f"WB02 failed for {cid}: {r2.text}"
+
+        # WB03
+        d3 = client.get("/api/v1/defaults/WB03").json()["defaults"]
+        d3.update({"conductor_material": c["conductor_material"], "S_cond_mm2": c["section_mm2"], "sheath_type": c["sheath_type"], "sheath_material": c["sheath_material"], "S_sheath_mm2": c["sheath_section_mm2"], "delta_sheath_mm": c["sheath_thickness_mm"], "S_armour_mm2": c["armour_section_mm2"], "share_mode": "resistive_G" if c["armour_section_mm2"] > 0 else "none"})
+        r3 = client.post("/api/v1/calc/WB03", json=d3)
+        assert r3.status_code == 200, f"WB03 failed for {cid}: {r3.text}"
+        assert r3.json()["outputs"]["I_AD_cond_kA"] > 0
+
+        # WB04 (skip LV where sheath voltage limit isn't HV)
+        if c["Un_kV"] >= 20.0:
+            d4 = client.get("/api/v1/defaults/WB04").json()["defaults"]
+            d4.update({"Un_kV": c["Un_kV"], "I_load_A": round(c["I_amp_A"] * 0.8, 1), "r_sheath_mean_mm": c["sheath_r_mean_mm"], "S_phase_mm": max(c["d_outer_mm"] * 1.15, c["sheath_r_mean_mm"] * 2.15)})
+            r4 = client.post("/api/v1/calc/WB04", json=d4)
+            assert r4.status_code == 200, f"WB04 failed for {cid}: {r4.text}"

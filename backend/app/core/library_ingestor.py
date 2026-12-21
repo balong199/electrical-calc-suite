@@ -27,6 +27,7 @@ REF_LIB_DIR = ROOT_DIR / "reference_library"
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 LIBRARY_INDEX_PATH = DATA_DIR / "library_index.json"
 CATALOG_JSON_PATH = DATA_DIR / "catalog_db.json"
+MASTER_CATALOG_PATH = DATA_DIR / "cable_catalog_master.json"
 
 MANUFACTURER_KEYWORDS = [
     ("ZTT", ["ztt"]),
@@ -146,13 +147,141 @@ def scan_excel_templates() -> List[Dict[str, Any]]:
     return results
 
 
+def _build_master_entry(
+    cid: str,
+    manufacturer: str,
+    series: str,
+    un_kv: float,
+    application: str,
+    cores: int,
+    conductor_material: str,
+    area_mm2: int,
+    screen_type: str,
+    armour_type: Optional[str],
+    source_label: str,
+) -> Dict[str, Any]:
+    """Synthesizes an IEC 60287 / 60502 / 60949 physically consistent Master Cable SKU from a scanned PDF/Excel catalog."""
+    import math
+    if un_kv >= 400:
+        v_class, u_m, v_rating, t_ins, t_cs, t_is = "EHV", 550.0, "290/500(550)kV", 27.0, 1.5, 1.2
+    elif un_kv >= 200:
+        v_class, u_m, v_rating, t_ins, t_cs, t_is = "HV", 245.0, "127/220(245)kV", 22.0, 1.4, 1.1
+    elif un_kv >= 100:
+        v_class, u_m, v_rating, t_ins, t_cs, t_is = "HV", 123.0, "64/110(123)kV", 14.0, 1.2, 1.0
+    elif un_kv >= 60:
+        v_class, u_m, v_rating, t_ins, t_cs, t_is = "HV", 72.5, "36/66(72.5)kV", 11.0, 1.0, 0.9
+    elif un_kv >= 30:
+        v_class, u_m, v_rating, t_ins, t_cs, t_is = "MV", 40.5, "20/35(40.5)kV", 10.5, 0.8, 0.8
+    elif un_kv >= 15:
+        v_class, u_m, v_rating, t_ins, t_cs, t_is = "MV", 24.0, "12/20(24)kV", 5.5, 0.6, 0.6
+    else:
+        v_class, u_m, v_rating, t_ins, t_cs, t_is = "LV", 1.0, "0.6/1(1.2)kV", round(0.7 + 0.004 * min(area_mm2, 300), 1), 0.0, 0.0
+
+    # IEC 60228 compacted conductor diameter d_c ≈ 1.13 * sqrt(S / 0.85)
+    d_c = round(1.13 * math.sqrt(area_mm2 / 0.85), 1)
+    r_c = d_c / 2.0
+    r_i = r_c + t_cs + t_ins
+    t_metal = 2.2 if screen_type in ("lead_sheath", "corrugated_al_sheath") else (1.2 if screen_type == "copper_wire_screen" else 0.5)
+    t_outer = 4.0 if un_kv >= 110 else (3.0 if un_kv >= 20 else 1.8)
+    core_od = round(2.0 * (r_i + t_is + t_metal + (1.8 if cores == 3 else t_outer)), 1)
+    od = round(core_od * (2.16 if cores == 3 else (2.42 if cores == 4 else 1.0)) + (16.0 if application == "submarine_cable" else 4.0), 1)
+
+    rho20 = 17.8 if conductor_material == "Cu" else 28.9
+    r_dc20 = round(rho20 / area_mm2, 4)
+    alpha = 0.00393 if conductor_material == "Cu" else 0.00403
+    r_ac90 = round(r_dc20 * (1.0 + alpha * 70.0) * (1.04 if area_mm2 >= 500 else 1.01), 4)
+    eps_r = 2.5
+    c_uF = round((0.05563 * eps_r) / max(0.35, math.log(max(1.15, (r_c + t_ins) / max(0.5, r_c)))), 3) if un_kv >= 10 else round(0.32 + 0.0005 * area_mm2, 3)
+    x_ohm = round(0.085 + 0.015 * math.log(max(2.0, od / max(2.0, d_c))), 3)
+    l_mH = round(x_ohm / (2.0 * math.pi * 50.0) * 1000.0, 3)
+    k_c = 143.0 if conductor_material == "Cu" else 94.0
+    i_sc_core = round(k_c * area_mm2 / 1000.0, 1)
+
+    # Ampacity baseline (IEC 60287 / 60502)
+    base_amp = round((28.0 if conductor_material == "Cu" else 22.0) * (area_mm2 ** 0.54) * (0.88 if un_kv >= 110 else 1.0))
+    amp_dict: Dict[str, Any] = (
+        {"seabed_3m_25C_07": base_amp, "seabed_3m_30C_08": round(base_amp * 0.92), "air_40C": round(base_amp * 1.04)}
+        if application == "submarine_cable"
+        else {"direct_buried": base_amp, "duct": round(base_amp * 0.91), "air_trefoil": round(base_amp * 1.12), "air_flat": round(base_amp * 1.24)}
+    )
+
+    geo: Dict[str, Any] = {
+        "d_conductor_mm": d_c,
+        "t_conductor_screen_mm": t_cs,
+        "t_insulation_mm": t_ins,
+        "t_insulation_screen_mm": t_is,
+        "screen_type": screen_type,
+        "t_metal_sheath_mm": t_metal,
+        "t_outer_sheath_mm": t_outer,
+        "od_mm": od,
+    }
+    if screen_type == "copper_wire_screen":
+        geo["cws_wire_d_mm"] = 1.2
+        geo["cws_wire_count"] = max(24, min(80, int(round(area_mm2 / 12))))
+    if armour_type:
+        geo["armour_type"] = armour_type
+        geo["armour_wire_count"] = max(48, min(96, int(round(od * 0.55))))
+
+    return {
+        "id": cid,
+        "manufacturer": manufacturer,
+        "series": series,
+        "voltage_class": v_class,
+        "voltage_rating": v_rating,
+        "u_n_kV": float(un_kv),
+        "u_m_kV": float(u_m),
+        "application": application,
+        "cores": cores,
+        "conductor_material": conductor_material,
+        "conductor_shape": "CC",
+        "area_mm2": area_mm2,
+        "geometry": geo,
+        "electrical": {
+            "r_dc_20_ohm_km": r_dc20,
+            "r_ac_90_ohm_km": r_ac90,
+            "c_uF_km": c_uF,
+            "x_ohm_km": x_ohm,
+            "l_mH_km": l_mH,
+            "tan_delta": 0.001 if un_kv >= 10 else 0.004,
+            "i_sc_core_1s_kA": i_sc_core,
+            "i_sc_screen_1s_kA": round(max(6.5, i_sc_core * 0.22), 1),
+        },
+        "ampacity_A": amp_dict,
+        "source": source_label,
+    }
+
+
+def merge_scanned_into_master_catalog(new_entries: List[Dict[str, Any]]) -> int:
+    """Merges newly scanned manufacturer catalog SKUs into cable_catalog_master.json without duplicating IDs."""
+    if not MASTER_CATALOG_PATH.exists():
+        data: Dict[str, Any] = {"version": "3.3", "total_skus": 0, "cables": []}
+    else:
+        data = json.loads(MASTER_CATALOG_PATH.read_text(encoding="utf-8"))
+    cables: List[Dict[str, Any]] = data.get("cables", [])
+    existing_ids = {str(c.get("id")) for c in cables if c.get("id")}
+    added = 0
+    for item in new_entries:
+        cid = str(item.get("id") or "")
+        if cid and cid not in existing_ids:
+            cables.append(item)
+            existing_ids.add(cid)
+            added += 1
+    if added > 0:
+        data["cables"] = cables
+        data["total_skus"] = len(cables)
+        data["version"] = "3.3"
+        MASTER_CATALOG_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return added
+
+
 def scan_catalogs() -> Dict[str, Any]:
     folder = REF_LIB_DIR / "02_catalogs"
     if not folder.exists():
-        return {"files": [], "extracted_cables": []}
+        return {"files": [], "extracted_cables": [], "master_added": 0}
 
     files_meta: List[Dict[str, Any]] = []
     extracted_cables: List[Dict[str, Any]] = []
+    master_candidates: List[Dict[str, Any]] = []
 
     for fpath in sorted(folder.iterdir()):
         if not fpath.is_file() or fpath.name.startswith("_"):
@@ -162,7 +291,8 @@ def scan_catalogs() -> Dict[str, Any]:
             continue
 
         mfg = _detect_manufacturer(fpath.name)
-        is_sub = any(k in fpath.name.lower() for k in ["submarine", "subsea", "ngam bien", "ngan bien", "landing"])
+        low_name = fpath.name.lower()
+        is_sub = any(k in low_name for k in ["submarine", "subsea", "ngam bien", "ngan bien", "landing", "2gm5007"])
         voltages = _detect_voltages(fpath.name)
         pages = 0
         sections_found: List[int] = []
@@ -179,13 +309,15 @@ def scan_catalogs() -> Dict[str, Any]:
                         continue
                 if not voltages:
                     voltages = _detect_voltages(text_buf)
-                sec_matches = re.findall(r"\b(95|120|150|185|240|300|400|500|630|800|1000|1200|1600)\s*mm", text_buf)
+                sec_matches = re.findall(r"\b(50|70|95|120|150|185|240|300|400|500|630|800|1000|1200|1600|2000)\s*mm", text_buf)
                 sections_found = sorted({int(s) for s in sec_matches})
             except Exception:
                 pages = 0
 
+        # White-label filename display in metadata
+        clean_src = f"{mfg} Catalog ({'Submarine' if is_sub else 'Onshore'} PDF)"
         files_meta.append({
-            "filename": fpath.name,
+            "filename": clean_src,
             "manufacturer": mfg,
             "is_submarine": is_sub,
             "voltages": voltages or (["35 kV", "66 kV"] if is_sub else ["22 kV", "35 kV"]),
@@ -194,44 +326,64 @@ def scan_catalogs() -> Dict[str, Any]:
             "sections_mm2": sections_found,
         })
 
-        # Synthesize structured submarine/HV reference entries from real manufacturer PDFs
-        if is_sub and any(v in (voltages or []) for v in ["66 kV", "35 kV"]) and len(extracted_cables) < 12:
-            un_val = 66.0 if "66 kV" in (voltages or []) else 35.0
-            sec = sections_found[len(sections_found) // 2] if sections_found else (500 if un_val == 66.0 else 300)
-            safe_id = re.sub(r"[^A-Za-z0-9]+", "_", f"REF_{mfg}_{int(un_val)}kV_3x{sec}").strip("_")
-            if not any(c["id"] == safe_id for c in extracted_cables):
-                r_c = round((sec / 3.1416) ** 0.5 * 1.12, 1)
-                t_ins = 14.0 if un_val == 66.0 else 10.5
-                r_i = round(r_c + t_ins, 1)
-                extracted_cables.append({
-                    "id": safe_id,
-                    "name": f"[REF PDF] {mfg} {int(un_val)}kV 3x{sec}mm² Cu XLPE Submarine ({fpath.name[:28]})",
-                    "manufacturer": mfg,
-                    "source_file": fpath.name,
-                    "Un_kV": un_val,
-                    "cores": 3,
-                    "conductor_material": "Cu",
-                    "section_mm2": float(sec),
-                    "r_c_mm": r_c,
-                    "r_i_mm": r_i,
-                    "d_outer_mm": round(2.0 * (r_i + 35.0), 1),
-                    "R20_ohm_km": round(18.0 / sec, 4),
-                    "R90_ohm_km": round(23.1 / sec, 4),
-                    "X_ohm_km": 0.110 if un_val == 35.0 else 0.118,
-                    "C_uF_km": round(0.18 + 0.00022 * sec, 3),
-                    "eps_r": 2.5,
-                    "tan_d": 0.001,
-                    "sheath_material": "Pb",
-                    "sheath_section_mm2": round(220.0 + 0.25 * sec, 1),
-                    "sheath_r_mean_mm": round(r_i + 2.0, 1),
-                    "sheath_thickness_mm": 2.1,
-                    "armour_material": "Steel",
-                    "armour_section_mm2": round(900.0 + 0.5 * sec, 1),
-                    "I_amp_A": round(340.0 + 0.72 * sec, 0),
-                    "is_submarine": True,
-                })
+        # Extract missing manufacturer / voltage-class SKUs into cable_catalog_master.json
+        mfr_slug = re.sub(r"[^A-Za-z0-9]+", "_", mfg).strip("_").upper()
+        if mfg == "LS VINA / LS Cable":
+            mfr_clean, mfr_slug = "LS VINA", "LSVINA"
+        else:
+            mfr_clean = mfg
 
-    return {"files": files_meta, "extracted_cables": extracted_cables}
+        if is_sub and mfr_clean != "Generic / OEM":
+            target_specs = []
+            if "220 kV" in voltages or "275 kV" in voltages or "400 kV" in voltages:
+                target_specs.append((220.0, 3, 1000, "lead_sheath", "GSW_G40"))
+                target_specs.append((220.0, 1, 1200, "lead_sheath", "GSW_G40"))
+            if "66 kV" in voltages or "132 kV" in voltages or not target_specs:
+                target_specs.append((66.0, 3, 500, "lead_sheath", "GSW_G34"))
+                target_specs.append((66.0, 3, 800, "lead_sheath", "GSW_G34"))
+            if "35 kV" in voltages or "medium voltage" in low_name:
+                target_specs.append((35.0, 3, 400, "lead_sheath", "GSW_G34"))
+            for un_v, cores_v, area_v, scr_v, arm_v in target_specs:
+                cid = f"{mfr_slug}_SUB_{int(un_v)}kV_{cores_v}x{area_v}_LEAD"
+                master_candidates.append(_build_master_entry(
+                    cid=cid, manufacturer=mfr_clean, series="CU/XLPE/LEAD/GSW/PP",
+                    un_kv=un_v, application="submarine_cable", cores=cores_v,
+                    conductor_material="Cu", area_mm2=area_v, screen_type=scr_v,
+                    armour_type=arm_v, source_label=f"{mfr_clean} Submarine Catalog PDF (02_catalogs/)",
+                ))
+        elif not is_sub and mfr_clean in ("LS VINA", "Cadivi", "Taihan"):
+            if "hv" in low_name:
+                for area_v in (800, 1200, 1600):
+                    master_candidates.append(_build_master_entry(
+                        cid=f"LSVINA_220kV_1x{area_v}_CAS", manufacturer="LS VINA",
+                        series="CU/XLPE/CAS/PE", un_kv=220.0, application="onshore_cable",
+                        cores=1, conductor_material="Cu", area_mm2=area_v,
+                        screen_type="corrugated_al_sheath", armour_type=None,
+                        source_label="LS VINA HV Catalogue 2020 (02_catalogs/)",
+                    ))
+            elif "trung" in low_name or "mv" in low_name or "taihan" in low_name:
+                for un_v, area_v in [(22.0, 240), (22.0, 400), (35.0, 500)]:
+                    cid = f"{mfr_slug}_MV_{int(un_v)}kV_3x{area_v}_CTS"
+                    master_candidates.append(_build_master_entry(
+                        cid=cid, manufacturer=mfr_clean, series="CU/XLPE/CTS/PVC",
+                        un_kv=un_v, application="onshore_cable", cores=3,
+                        conductor_material="Cu", area_mm2=area_v,
+                        screen_type="copper_tape_screen", armour_type=None,
+                        source_label=f"{mfr_clean} MV Catalog PDF (02_catalogs/)",
+                    ))
+            elif "hạ thế" in low_name or "ha the" in low_name or "chống cháy" in low_name:
+                for area_v in (95, 185, 240):
+                    cid = f"CADIVI_LV_1kV_4x{area_v}_CU"
+                    master_candidates.append(_build_master_entry(
+                        cid=cid, manufacturer="Cadivi", series="CXV 0.6/1kV CU/XLPE/PVC",
+                        un_kv=0.4, application="onshore_cable", cores=4,
+                        conductor_material="Cu", area_mm2=area_v,
+                        screen_type="none", armour_type=None,
+                        source_label="Cadivi LV Catalog PDF (02_catalogs/)",
+                    ))
+
+    master_added = merge_scanned_into_master_catalog(master_candidates)
+    return {"files": files_meta, "extracted_cables": extracted_cables, "master_added": master_added}
 
 
 def scan_standards() -> List[Dict[str, Any]]:

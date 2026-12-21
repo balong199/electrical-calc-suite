@@ -135,6 +135,27 @@ export async function fetchCatalog(): Promise<CatalogData> {
   return handleJson(await fetch(`${getApiBase()}/api/v1/catalog`, { cache: "no-store" }));
 }
 
+export async function fetchFilteredCables(params: {
+  application?: string;
+  voltage_class?: string;
+  manufacturer?: string;
+  screen_type?: string;
+  search?: string;
+}): Promise<{
+  total: number;
+  filtered: number;
+  facets: Record<string, string[]>;
+  cables: Array<Record<string, unknown>>;
+}> {
+  const qs = new URLSearchParams();
+  if (params.application) qs.set("application", params.application);
+  if (params.voltage_class) qs.set("voltage_class", params.voltage_class);
+  if (params.manufacturer) qs.set("manufacturer", params.manufacturer);
+  if (params.screen_type) qs.set("screen_type", params.screen_type);
+  if (params.search) qs.set("search", params.search);
+  return handleJson(await fetch(`${getApiBase()}/api/v1/catalog/cables?${qs.toString()}`, { cache: "no-store" }));
+}
+
 export async function addCustomCableApi(
   cable: Record<string, unknown>
 ): Promise<{ cable: Record<string, unknown>; catalog: CatalogData }> {

@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from app.core.catalog_db import delete_custom_cable, get_full_catalog, save_custom_cable
+from app.core.catalog_db import delete_custom_cable, filter_cables, get_full_catalog, save_custom_cable
 from app.core.dag_resolver import (
     MODULE_IDS,
     MODULE_META,
@@ -198,6 +198,23 @@ class CustomCableReq(BaseModel):
 @app.get("/api/v1/catalog")
 def api_catalog() -> Dict[str, Any]:
     return get_full_catalog()
+
+
+@app.get("/api/v1/catalog/cables")
+def api_filter_cables(
+    application: Optional[str] = Query(None),
+    voltage_class: Optional[str] = Query(None),
+    manufacturer: Optional[str] = Query(None),
+    screen_type: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+) -> Dict[str, Any]:
+    return filter_cables(
+        application=application,
+        voltage_class=voltage_class,
+        manufacturer=manufacturer,
+        screen_type=screen_type,
+        search=search,
+    )
 
 
 @app.post("/api/v1/catalog/cables")
