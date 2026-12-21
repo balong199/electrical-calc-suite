@@ -1,11 +1,12 @@
 "use client";
 
 import React from "react";
-import type { WorkbookId } from "@/types/suite";
+import type { CatalogData, WorkbookId } from "@/types/suite";
 
 interface Props {
   wbId: WorkbookId;
   inputs: Record<string, unknown>;
+  catalog?: CatalogData | null;
   onChangeInputs: (next: Record<string, unknown>) => void;
   onClose: () => void;
 }
@@ -86,7 +87,9 @@ const FIELD_LABELS_VI: Record<string, string> = {
   k_loss_pct: "Tổn thất mạng thu gom (%)",
 };
 
-export default function CustomTopologyPanel({ wbId, inputs, onChangeInputs, onClose }: Props) {
+export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInputs, onClose }: Props) {
+  const cableList = Array.isArray(catalog?.cables) ? catalog.cables : [];
+  const acsrList = Array.isArray(catalog?.acsr) ? catalog.acsr : [];
   // === WB06: Branched Collector Network + Submarine Cable Editor ===
   if (wbId === "WB06") {
     const branches = (Array.isArray(inputs.branches) ? inputs.branches : []) as Record<string, unknown>[];
@@ -168,6 +171,7 @@ export default function CustomTopologyPanel({ wbId, inputs, onChangeInputs, onCl
                 <th className="border px-1.5 py-1">Từ nút</th>
                 <th className="border px-1.5 py-1">Đến nút</th>
                 <th className="border px-1.5 py-1">Loại tuyến</th>
+                <th className="border px-1.5 py-1">Chọn CatalogDB</th>
                 <th className="border px-1.5 py-1">Vật liệu</th>
                 <th className="border px-1.5 py-1">L (km)</th>
                 <th className="border px-1.5 py-1">R20 (Ω/km)</th>
@@ -187,9 +191,54 @@ export default function CustomTopologyPanel({ wbId, inputs, onChangeInputs, onCl
                   <td className="border p-0.5"><input className="w-14 bg-amber-50 px-1 py-0.5 font-mono" value={String(br.to_node ?? "")} onChange={(e) => updateBranch(idx, "to_node", e.target.value)} /></td>
                   <td className="border p-0.5">
                     <select className="bg-amber-50 px-1 py-0.5 font-semibold" value={String(br.line_type ?? "cable")} onChange={(e) => updateBranch(idx, "line_type", e.target.value)}>
-                      <option value="cable">Cáp ngầm đất</option>
+                      <option value="cable">Cáp ngầm bờ</option>
                       <option value="submarine">Cáp ngầm biển</option>
                       <option value="ohl">ĐZ trên không</option>
+                    </select>
+                  </td>
+                  <td className="border p-0.5">
+                    <select
+                      className="max-w-[140px] bg-sky-50 px-1 py-0.5 text-[10px] font-medium text-sky-900"
+                      value={String(br.catalog_id ?? "")}
+                      onChange={(e) => {
+                        const cid = e.target.value;
+                        if (!cid) return;
+                        const foundCable = cableList.find((c) => String(c.id) === cid);
+                        const foundAcsr = acsrList.find((a) => String(a.id) === cid);
+                        const cObj = (foundCable || foundAcsr) as Record<string, unknown> | undefined;
+                        if (!cObj) return;
+                        const isAcsr = Boolean(foundAcsr);
+                        const isSub = Boolean(cObj.is_submarine);
+                        const next = branches.map((item, i) =>
+                          i === idx
+                            ? {
+                                ...item,
+                                catalog_id: cid,
+                                line_type: isAcsr ? "ohl" : isSub ? "submarine" : "cable",
+                                material: String(cObj.conductor_material || (isAcsr ? "Al" : item.material || "Cu")).toUpperCase() === "CU" ? "Cu" : "Al",
+                                R20_ohm_km: Number(cObj.R20_ohm_km ?? item.R20_ohm_km ?? 0.1),
+                                X_ohm_km: Number(cObj.X_ohm_km ?? (isAcsr ? 0.376 : item.X_ohm_km ?? 0.11)),
+                                C0_uF_km: Number(cObj.C_uF_km ?? (isAcsr ? 0.0095 : item.C0_uF_km ?? 0.245)),
+                                I_amp_A: Number(cObj.I_amp_A ?? cObj.I_qcvn_A ?? item.I_amp_A ?? 450),
+                              }
+                            : item
+                        );
+                        onChangeInputs({ ...inputs, branches: next });
+                      }}
+                    >
+                      <option value="">-- Tự nhập --</option>
+                      <optgroup label="Cáp ngầm / Cáp biển">
+                        {cableList.map((c) => {
+                          const id = String(c.id || "");
+                          return <option key={id} value={id}>{String(c.name || id)}</option>;
+                        })}
+                      </optgroup>
+                      <optgroup label="Dây ĐZ Trên không (ACSR)">
+                        {acsrList.map((a) => {
+                          const id = String(a.id || "");
+                          return <option key={id} value={id}>{String(a.name || id)}</option>;
+                        })}
+                      </optgroup>
                     </select>
                   </td>
                   <td className="border p-0.5">
@@ -294,6 +343,7 @@ export default function CustomTopologyPanel({ wbId, inputs, onChangeInputs, onCl
               <tr className="bg-slate-100 text-left text-slate-700">
                 <th className="border px-1.5 py-1">Mã đoạn tuyến</th>
                 <th className="border px-1.5 py-1">Loại đoạn</th>
+                <th className="border px-1.5 py-1">Chọn CatalogDB</th>
                 <th className="border px-1.5 py-1">L (km)</th>
                 <th className="border px-1.5 py-1">B (mS/km)</th>
                 <th className="border px-1.5 py-1">X (Ω/km)</th>
@@ -307,9 +357,53 @@ export default function CustomTopologyPanel({ wbId, inputs, onChangeInputs, onCl
                   <td className="border p-0.5"><input className="w-36 bg-amber-50 px-1 py-0.5 font-mono" value={String(seg.segment_id ?? "")} onChange={(e) => updateSeg(idx, "segment_id", e.target.value)} /></td>
                   <td className="border p-0.5">
                     <select className="bg-amber-50 px-1 py-0.5 font-semibold" value={String(seg.segment_type ?? "cable")} onChange={(e) => updateSeg(idx, "segment_type", e.target.value)}>
-                      <option value="cable">Cáp ngầm đất</option>
+                      <option value="cable">Cáp ngầm bờ</option>
                       <option value="submarine">Cáp ngầm biển</option>
                       <option value="ohl">ĐZ trên không</option>
+                    </select>
+                  </td>
+                  <td className="border p-0.5">
+                    <select
+                      className="max-w-[150px] bg-sky-50 px-1 py-0.5 text-[10px] font-medium text-sky-900"
+                      value={String(seg.catalog_id ?? "")}
+                      onChange={(e) => {
+                        const cid = e.target.value;
+                        if (!cid) return;
+                        const foundCable = cableList.find((c) => String(c.id) === cid);
+                        const foundAcsr = acsrList.find((a) => String(a.id) === cid);
+                        const cObj = (foundCable || foundAcsr) as Record<string, unknown> | undefined;
+                        if (!cObj) return;
+                        const isAcsr = Boolean(foundAcsr);
+                        const isSub = Boolean(cObj.is_submarine);
+                        const c_uF = Number(cObj.C_uF_km ?? (isAcsr ? 0.0095 : 0.28));
+                        const b_mS = Number((2 * Math.PI * 50 * c_uF * 1e-3).toFixed(4));
+                        const next = segments.map((item, i) =>
+                          i === idx
+                            ? {
+                                ...item,
+                                catalog_id: cid,
+                                segment_type: isAcsr ? "ohl" : isSub ? "submarine" : "cable",
+                                B_mS_km: b_mS,
+                                X_ohm_km: Number(cObj.X_ohm_km ?? (isAcsr ? 0.376 : item.X_ohm_km ?? 0.105)),
+                              }
+                            : item
+                        );
+                        onChangeInputs({ ...inputs, segments: next });
+                      }}
+                    >
+                      <option value="">-- Tự nhập --</option>
+                      <optgroup label="Cáp ngầm / Cáp biển">
+                        {cableList.map((c) => {
+                          const id = String(c.id || "");
+                          return <option key={id} value={id}>{String(c.name || id)}</option>;
+                        })}
+                      </optgroup>
+                      <optgroup label="Dây ĐZ Trên không (ACSR)">
+                        {acsrList.map((a) => {
+                          const id = String(a.id || "");
+                          return <option key={id} value={id}>{String(a.name || id)}</option>;
+                        })}
+                      </optgroup>
                     </select>
                   </td>
                   <td className="border p-0.5"><input type="number" step="0.1" className="w-16 bg-amber-50 px-1 py-0.5 text-right font-mono" value={Number(seg.length_km ?? 1)} onChange={(e) => updateSeg(idx, "length_km", Number(e.target.value))} /></td>

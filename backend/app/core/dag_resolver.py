@@ -48,6 +48,9 @@ DAG_EDGES: Dict[str, List[str]] = {
 }
 
 CONTEXT_FIELD_MODULES: Dict[str, List[str]] = {
+    "route_type": ["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M09"],
+    "S_cond_mm2": ["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M10"],
+    "conductor_material": ["M01", "M02", "M03", "M06"],
     "Un_kV": ["M01", "M02", "M04", "M05", "M06", "M07", "M09"],
     "Um_kV": ["M05", "M09"],
     "f_Hz": ["M01", "M02", "M04", "M05", "M06", "M07"],

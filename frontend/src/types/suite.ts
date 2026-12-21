@@ -115,10 +115,13 @@ export interface SweepResponse {
   extra_charts: Array<Record<string, unknown>>;
 }
 
+export type RouteType = "onshore_cable" | "submarine_cable" | "overhead_line";
+
 export interface ProjectContextData {
   project_name: string;
   project_code: string;
   engineer: string;
+  route_type?: RouteType;
   Un_kV: number;
   Um_kV: number;
   f_Hz: number;
@@ -137,6 +140,7 @@ export const DEFAULT_PROJECT_CONTEXT: ProjectContextData = {
   project_name: "TBA 500kV Ninh Sơn & Cáp ngầm 500/220kV",
   project_code: "NS-500KV-2026",
   engineer: "KS. Nguyễn Minh Đức",
+  route_type: "onshore_cable",
   Un_kV: 500, Um_kV: 550, f_Hz: 50,
   Isc_3p_kA: 40, Isc_1p_kA: 35, Ik2E_kA: 8.47,
   X_R_ratio: 14.1, T_amb_C: 25, rho_soil_ohm_m: 100,

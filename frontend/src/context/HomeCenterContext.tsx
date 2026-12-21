@@ -13,6 +13,7 @@ import {
   type ModuleCalcResponse,
   type ProjectContextData,
   type ProjectStateData,
+  type RouteType,
   type UserProfile,
   type WorkbookId,
 } from "@/types/suite";
@@ -88,6 +89,8 @@ interface HomeCenterContextValue {
   isRecalculatingDag: boolean;
   activeVoltageLevel: VoltageLevelKey;
   applyVoltageLevel: (levelKey: VoltageLevelKey, activeWbId?: WorkbookId) => Promise<void>;
+  activeRouteType: RouteType;
+  applyRouteType: (routeType: RouteType, activeWbId?: WorkbookId) => Promise<void>;
   updateContext: (partial: Partial<ProjectContextData>) => Promise<void>;
   getWbInput: (wbId: WorkbookId) => Promise<Record<string, unknown>>;
   setWbInput: (wbId: WorkbookId, nextInput: Record<string, unknown>) => void;
@@ -113,6 +116,7 @@ export function HomeCenterProvider({ children }: { children: React.ReactNode }) 
   const [isRescanningLibrary, setIsRescanningLibrary] = useState(false);
   const [isRecalculatingDag, setIsRecalculatingDag] = useState(false);
   const [activeVoltageLevel, setActiveVoltageLevel] = useState<VoltageLevelKey>("35kV");
+  const [activeRouteType, setActiveRouteType] = useState<RouteType>("onshore_cable");
 
   const refreshHomeCenter = useCallback(async (overrideToken?: string | null) => {
     const tk = overrideToken !== undefined ? overrideToken : token;
@@ -448,6 +452,85 @@ export function HomeCenterProvider({ children }: { children: React.ReactNode }) 
     }
   }, [state, activeProjectId, token]);
 
+  const applyRouteType = useCallback(async (routeType: RouteType, activeWbId?: WorkbookId) => {
+    setActiveRouteType(routeType);
+    const nextInputs = { ...state.module_inputs };
+    const nextResults = { ...state.module_results };
+    const nextStale = { ...state.stale_modules };
+
+    const routeOverrides: Partial<Record<WorkbookId, Record<string, unknown>>> =
+      routeType === "submarine_cable"
+        ? {
+            WB01: { route_type: "submarine_cable", mode: "cable", Un_kV: 35, section_mm2: 300, r_c_mm: 10.2, r_i_mm: 20.7, r_screen_mm: 22.8, S_phase_mm: 95, R20_ohm_km: 0.0601 },
+            WB02: { route_type: "submarine_cable", Un_kV: 35, section_mm2: 300, r_c_mm: 10.2, r_i_mm: 20.7, d_outer_mm: 108, R20_ohm_km: 0.0601, C_uF_km: 0.245, rho_T_K_m_W: 0.75, j_tube_air_gap_mm: 40, I_load_A: 450 },
+            WB03: { route_type: "submarine_cable", wb_link_source: "WB02 (Cáp ngầm biển DNV-RP-F401)", conductor_material: "Cu", S_cond_mm2: 300, theta_i_cond_C: 90, theta_f_cond_C: 250, sheath_type: "tube_6_1", sheath_material: "Pb", S_sheath_mm2: 384, delta_sheath_mm: 2.1, share_mode: "resistive_G", armour_material: "Steel", S_armour_mm2: 1050 },
+            WB06: { route_type: "submarine_cable" },
+            WB07: { route_type: "submarine_cable" },
+          }
+        : routeType === "overhead_line"
+        ? {
+            WB01: { route_type: "overhead_line", mode: "ohl", Un_kV: 110, conductor_material: "Al", section_mm2: 240, r_c_mm: 10.8, S_phase_mm: 4000, R20_ohm_km: 0.120 },
+            WB02: { route_type: "overhead_line", j_tube_air_gap_mm: 0 },
+            WB03: { route_type: "overhead_line", wb_link_source: "WB09 (ĐZ trên không ACSR / OPGW)", conductor_material: "Al", S_cond_mm2: 240, theta_i_cond_C: 70, theta_f_cond_C: 200, sheath_type: "wire_5_3", sheath_material: "Steel", S_sheath_mm2: 65, share_mode: "none", S_armour_mm2: 0 },
+            WB06: { route_type: "overhead_line" },
+            WB07: { route_type: "overhead_line" },
+          }
+        : {
+            WB01: { route_type: "onshore_cable", mode: "cable", Un_kV: 35, conductor_material: "Cu", section_mm2: 300, r_c_mm: 10.2, r_i_mm: 20.7, r_screen_mm: 22.0, S_phase_mm: 100, R20_ohm_km: 0.0601 },
+            WB02: { route_type: "onshore_cable", Un_kV: 35, section_mm2: 300, r_c_mm: 10.2, r_i_mm: 20.7, d_outer_mm: 65, R20_ohm_km: 0.0601, C_uF_km: 0.25, rho_T_K_m_W: 1.0, j_tube_air_gap_mm: 0, I_load_A: 480 },
+            WB03: { route_type: "onshore_cable", wb_link_source: "WB02 (Cáp ngầm bờ XLPE)", conductor_material: "Cu", S_cond_mm2: 300, theta_i_cond_C: 90, theta_f_cond_C: 250, sheath_type: "wire_5_3", sheath_material: "Cu", S_sheath_mm2: 50, S_1wire_mm2: 1.0, share_mode: "none", S_armour_mm2: 0 },
+            WB06: { route_type: "onshore_cable" },
+            WB07: { route_type: "onshore_cable" },
+          };
+
+    const targets: WorkbookId[] = activeWbId
+      ? Array.from(new Set([activeWbId, ...(Object.keys(nextInputs) as WorkbookId[])]))
+      : (Object.keys(routeOverrides) as WorkbookId[]);
+
+    for (const wb of targets) {
+      const ov = routeOverrides[wb];
+      if (!ov) continue;
+      let cur = nextInputs[wb];
+      if (!cur || Object.keys(cur).length === 0) {
+        if (wb !== activeWbId) continue;
+        cur = { ...(await fetchWbDefaults(wb)).defaults };
+      }
+      const merged = { ...cur, ...ov };
+      if (wb === "WB06" && Array.isArray(merged.branches)) {
+        const lt = routeType === "submarine_cable" ? "submarine" : routeType === "overhead_line" ? "ohl" : "cable";
+        merged.branches = (merged.branches as Record<string, unknown>[]).map((b, idx) =>
+          idx === 0 ? { ...b, line_type: lt } : b
+        );
+      }
+      if (wb === "WB07" && Array.isArray(merged.segments)) {
+        const st = routeType === "submarine_cable" ? "submarine" : routeType === "overhead_line" ? "ohl" : "cable";
+        merged.segments = (merged.segments as Record<string, unknown>[]).map((s, idx) =>
+          idx === 0 ? { ...s, segment_type: st } : s
+        );
+      }
+      nextInputs[wb] = merged;
+      if (wb === activeWbId) {
+        const res = await calcWb(wb, merged);
+        nextResults[wb] = res;
+        nextStale[wb] = false;
+      } else {
+        nextStale[wb] = true;
+      }
+    }
+
+    const updatedState: ProjectStateData = {
+      ...state,
+      context: { ...state.context, route_type: routeType },
+      module_inputs: nextInputs,
+      module_results: nextResults,
+      stale_modules: nextStale,
+    };
+    setState(updatedState);
+    if (activeProjectId) {
+      await saveProjectApi(token, activeProjectId, updatedState).catch(() => {});
+    }
+  }, [state, activeProjectId, token]);
+
   const recalculateEntireDag = useCallback(async () => {
     setIsRecalculatingDag(true);
     try {
@@ -462,6 +545,15 @@ export function HomeCenterProvider({ children }: { children: React.ReactNode }) 
           inp = { ...(await fetchWbDefaults(wbId)).defaults };
         } else {
           inp = { ...inp };
+        }
+        if (wbId === "WB03") {
+          if (bag.theta_i_C !== undefined) inp.theta_i_cond_C = bag.theta_i_C;
+          if (bag.S_cond_mm2 !== undefined) inp.S_cond_mm2 = bag.S_cond_mm2;
+          if (bag.conductor_material !== undefined) inp.conductor_material = bag.conductor_material;
+          if (bag.route_type !== undefined) inp.route_type = bag.route_type;
+        }
+        if (wbId === "WB05" && bag.Zc_ohm !== undefined) {
+          inp.Zc_eff_ohm = bag.Zc_ohm;
         }
         if (wbId === "WB10") {
           if (bag.k_loss_pct !== undefined) inp.k_loss_pct = bag.k_loss_pct;
@@ -535,7 +627,7 @@ export function HomeCenterProvider({ children }: { children: React.ReactNode }) 
         projects, activeProjectId, activeProjectMeta, activity, refreshHomeCenter,
         openProject, createNewProject, cloneExistingProject, deleteExistingProject, saveActiveProjectToServer,
         catalog, libraryIndex, isRescanningLibrary, rescanLibrary, addCustomCable, deleteCustomCable, setCustomRows,
-        state, isRecalculatingDag, activeVoltageLevel, applyVoltageLevel, updateContext, getWbInput, setWbInput, runWbCalc,
+        state, isRecalculatingDag, activeVoltageLevel, applyVoltageLevel, activeRouteType, applyRouteType, updateContext, getWbInput, setWbInput, runWbCalc,
         applyMasterCable, recalculateEntireDag, exportProjectJson, importProjectJson,
       }}
     >

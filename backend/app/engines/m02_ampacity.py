@@ -17,7 +17,9 @@ from app.core.response_models import (
 
 
 class M02Input(BaseModel):
+    route_type: Literal["onshore_cable", "submarine_cable", "overhead_line"] = Field("onshore_cable")
     cable_id: Optional[str] = Field("LSVINA_220kV_1x1200_Cu")
+    section_mm2: float = Field(1200.0, gt=0)
     Un_kV: float = Field(220.0, gt=0)
     f_Hz: float = Field(50.0, gt=0, le=60.0)
     conductor_material: Literal["Cu", "Al"] = Field("Cu")
@@ -78,6 +80,15 @@ def calculate_m02(inp: M02Input) -> ModuleCalcResponse:
     denom = R_ac_ohm_m * (T1 + (1.0 + inp.lambda_1) * T2 + (1.0 + inp.lambda_1 + inp.lambda_2) * (T3 + T4))
 
     warnings: List[str] = []
+    # Halcom Bug #1 Guard: Check geometric consistency d_c ≈ 1.13*sqrt(S/0.85)
+    d_c_actual_mm = 2.0 * inp.r_c_mm
+    d_c_est_mm = 1.13 * safe_sqrt(safe_div(inp.section_mm2, 0.85, 1.0))
+    if d_c_est_mm > 0 and abs(d_c_actual_mm - d_c_est_mm) / d_c_est_mm > 0.35:
+        warnings.append(
+            f"Cảnh báo nhất quán hình học (Halcom Bug #1): Đường kính lõi d_c = {d_c_actual_mm:.1f} mm không khớp tiết diện S = {inp.section_mm2:.0f} mm² (ước tính chuẩn ≈ {d_c_est_mm:.1f} mm)."
+        )
+    if inp.route_type == "overhead_line":
+        warnings.append("Loại tuyến hiện tại là Đường dây trên không: Dòng mang tải phát nóng chính thức theo gió & cao độ (QCVN 26:2025 / IEEE 738) được tính tại WB09 Tab 1_Phát nóng.")
     if num <= 0.0:
         warnings.append("Tổn thất điện môi Wd vượt quá độ tăng nhiệt Δθ cho phép.")
         I_amp_base_A = 0.0
@@ -124,6 +135,7 @@ def calculate_m02(inp: M02Input) -> ModuleCalcResponse:
     return ModuleCalcResponse(
         module_id="M02", wb_id="WB02", module_name="Dòng mang tải & Nhiệt Cáp ngầm / J-Tube", overall_status=overall,
         outputs={
+            "route_type": inp.route_type,
             "U_0_V": round(U_0_V, 2), "Wd_W_m": round(Wd_W_m, 4), "R_ac_ohm_km": round(R_ac_ohm_m * 1e3, 5),
             "T1_Km_W": round(T1, 4), "T2_Km_W": round(T2, 4), "T3_Km_W": round(T3, 4), "T4_Km_W": round(T4, 4),
             "f1_group": round(f1_group, 3), "I_amp_base_A": round(I_amp_base_A, 1),
@@ -132,7 +144,14 @@ def calculate_m02(inp: M02Input) -> ModuleCalcResponse:
         },
         checks=checks, formula_trace=formula_trace, remediations=remediations, warnings=warnings,
         conclusion_vi=conclusion,
-        downstream_exports={"theta_i_C": round(min(inp.T_max_C, max(inp.T_amb_C, theta_op_C)), 1), "I_load_A": round(inp.I_load_A, 1), "I_amp_A": round(I_amp_derated_A, 1)},
+        downstream_exports={
+            "route_type": inp.route_type,
+            "S_cond_mm2": inp.section_mm2,
+            "conductor_material": inp.conductor_material,
+            "theta_i_C": round(min(inp.T_max_C, max(inp.T_amb_C, theta_op_C)), 1),
+            "I_load_A": round(inp.I_load_A, 1),
+            "I_amp_A": round(I_amp_derated_A, 1),
+        },
     )
 
 

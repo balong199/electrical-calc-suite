@@ -16,6 +16,7 @@ from app.core.response_models import (
 
 
 class M01Input(BaseModel):
+    route_type: Literal["onshore_cable", "submarine_cable", "overhead_line"] = Field("onshore_cable")
     mode: Literal["cable", "ohl"] = Field("cable")
     cable_id: Optional[str] = Field("ZTT_500kV_1x1600_Cu")
     Un_kV: float = Field(500.0, gt=0)
@@ -37,6 +38,8 @@ class M01Input(BaseModel):
 
     @model_validator(mode="after")
     def check_geometry(self) -> "M01Input":
+        if self.route_type == "overhead_line":
+            self.mode = "ohl"
         if self.mode == "cable" and self.r_i_mm <= self.r_c_mm:
             raise ValueError(f"Bán kính ngoài cách điện r_i ({self.r_i_mm} mm) phải lớn hơn bán kính ruột dẫn r_c ({self.r_c_mm} mm).")
         if self.mode == "cable" and self.r_screen_mm < self.r_i_mm:
@@ -45,6 +48,14 @@ class M01Input(BaseModel):
 
 
 def calculate_m01(inp: M01Input) -> ModuleCalcResponse:
+    warnings: List[str] = []
+    # Halcom Bug #1 Guard: Check geometric consistency d_c ≈ 1.13*sqrt(S / k_fill)
+    d_c_actual_mm = 2.0 * inp.r_c_mm
+    d_c_est_mm = 1.13 * safe_sqrt(safe_div(inp.section_mm2, 0.85, 1.0))
+    if d_c_est_mm > 0 and abs(d_c_actual_mm - d_c_est_mm) / d_c_est_mm > 0.35:
+        warnings.append(
+            f"Cảnh báo nhất quán hình học (Halcom Bug #1): Đường kính lõi d_c = {d_c_actual_mm:.1f} mm lệch >35% so với tiết diện S = {inp.section_mm2:.0f} mm² (ước tính chuẩn d_c ≈ {d_c_est_mm:.1f} mm). Hãy kiểm tra lại CatalogDB."
+        )
     U_V = inp.Un_kV * 1e3
     U_ph_V = U_V / math.sqrt(3.0)
     f = inp.f_Hz
@@ -140,6 +151,8 @@ def calculate_m01(inp: M01Input) -> ModuleCalcResponse:
     return ModuleCalcResponse(
         module_id="M01", wb_id="WB01", module_name="Thông số Cáp ngầm & Đường dây", overall_status=overall,
         outputs={
+            "route_type": inp.route_type,
+            "d_c_actual_mm": round(d_c_actual_mm, 2), "d_c_est_mm": round(d_c_est_mm, 2),
             "R1_ohm_km": round(R1_ohm_m * 1e3, 5), "X1_ohm_km": round(X1_ohm_m * 1e3, 5),
             "C1_uF_km": round(C1_uF_km, 4), "L1_mH_km": round(L1_mH_km, 4),
             "B1_uS_km": round(B1_S_m * 1e6, 3), "R0_ohm_km": round(R0_ohm_m * 1e3, 5),
@@ -149,9 +162,13 @@ def calculate_m01(inp: M01Input) -> ModuleCalcResponse:
             "Qc_per_circuit_MVAr": round(Qc_per_circuit_VAr * 1e-6, 2), "Qc_total_MVAr": round(Qc_total_MVAr, 2),
             "De_m": round(De_m, 1), "SIL_MW": round(SIL_MW, 1),
         },
-        checks=checks, formula_trace=formula_trace, remediations=remediations,
+        checks=checks, formula_trace=formula_trace, remediations=remediations, warnings=warnings,
         conclusion_vi=conclusion,
-        downstream_exports={"R1_ohm_km": round(R1_ohm_m * 1e3, 5), "X1_ohm_km": round(X1_ohm_m * 1e3, 5), "C1_uF_km": round(C1_uF_km, 4), "Zc_ohm": round(Zc_ohm, 2), "tau_us": round(tau_us, 2), "Qc_total_MVAr": round(Qc_total_MVAr, 2)},
+        downstream_exports={
+            "route_type": inp.route_type, "S_cond_mm2": inp.section_mm2, "conductor_material": inp.conductor_material,
+            "R1_ohm_km": round(R1_ohm_m * 1e3, 5), "X1_ohm_km": round(X1_ohm_m * 1e3, 5),
+            "C1_uF_km": round(C1_uF_km, 4), "Zc_ohm": round(Zc_ohm, 2), "tau_us": round(tau_us, 2), "Qc_total_MVAr": round(Qc_total_MVAr, 2),
+        },
     )
 
 

@@ -136,16 +136,30 @@ export default function AppendixA4Sheet({
                     <td className="border border-slate-300 px-2 py-1 text-slate-700">{String(c1?.value ?? "")}</td>
                     <td className={`border border-slate-300 p-0 ${c2?.cell_type === "input" ? "bg-yellow-100" : "bg-white px-2 py-1 text-right font-mono"}`}>
                       {c2?.cell_type === "input" && c2.field_key ? (
-                        <input
-                          type="number"
-                          step="any"
-                          value={c2.value !== undefined && c2.value !== null ? String(c2.value) : ""}
-                          onChange={(e) => {
-                            const n = parseFloat(e.target.value);
-                            if (!Number.isNaN(n)) onEditInput(c2.field_key!, n);
-                          }}
-                          className="w-full px-2 py-1 bg-transparent text-right font-mono font-bold text-blue-900 focus:outline-none"
-                        />
+                        c2.input_kind === "select" && c2.options ? (
+                          <select
+                            value={String(c2.value ?? "")}
+                            onChange={(e) => onEditInput(c2.field_key!, e.target.value)}
+                            className="w-full px-2 py-1 bg-transparent text-left font-sans text-[11px] font-semibold text-blue-900 focus:outline-none"
+                          >
+                            {c2.options.map((opt) => (
+                              <option key={String(opt.value)} value={String(opt.value)}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type="number"
+                            step="any"
+                            value={c2.value !== undefined && c2.value !== null ? String(c2.value) : ""}
+                            onChange={(e) => {
+                              const n = parseFloat(e.target.value);
+                              if (!Number.isNaN(n)) onEditInput(c2.field_key!, n);
+                            }}
+                            className="w-full px-2 py-1 bg-transparent text-right font-mono font-bold text-blue-900 focus:outline-none"
+                          />
+                        )
                       ) : (
                         String(c2?.value ?? "-")
                       )}
@@ -170,6 +184,43 @@ export default function AppendixA4Sheet({
             </tbody>
           </table>
         </div>
+
+        {/* Special WB03 PL5 Multi-Duration Table (0.2s / 0.5s / 1.0s / 3.0s) */}
+        {wbId === "WB03" && Array.isArray(result.outputs.pl5_time_table) && (
+          <div className="space-y-2">
+            <h3 className="text-xs font-bold uppercase text-blue-900 border-l-4 border-emerald-600 pl-2">
+              2B. Bảng Kiểm tra Ngắn mạch Lõi dẫn PL5 theo Thời gian (0.2s / 0.5s / 1.0s / 3.0s — IEC 60949)
+            </h3>
+            <table className="w-full text-[11px] border-collapse border border-slate-300">
+              <thead>
+                <tr className="bg-blue-900 text-white">
+                  <th className="border border-blue-700 px-2 py-1.5 text-center">Thời gian t (s)</th>
+                  <th className="border border-blue-700 px-2 py-1.5 text-right">I_AD cho phép (kA)</th>
+                  <th className="border border-blue-700 px-2 py-1.5 text-right">θ_actual (°C)</th>
+                  <th className="border border-blue-700 px-2 py-1.5 text-right">S_min (mm²)</th>
+                  <th className="border border-blue-700 px-2 py-1.5 text-right">t / S (s/mm²)</th>
+                  <th className="border border-blue-700 px-2 py-1.5 text-center">Đáp ứng</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(result.outputs.pl5_time_table as Array<Record<string, unknown>>).map((row, idx) => (
+                  <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-slate-50"}>
+                    <td className="border border-slate-300 px-2 py-1 text-center font-mono font-bold">{String(row.t_s)} s</td>
+                    <td className="border border-slate-300 px-2 py-1 text-right font-mono font-bold text-blue-900">{String(row.I_AD_kA)} kA</td>
+                    <td className="border border-slate-300 px-2 py-1 text-right font-mono">{String(row.theta_actual_C)} °C</td>
+                    <td className="border border-slate-300 px-2 py-1 text-right font-mono">{String(row.S_min_mm2)} mm²</td>
+                    <td className="border border-slate-300 px-2 py-1 text-right font-mono">{String(row.t_over_S)}</td>
+                    <td className="border border-slate-300 px-2 py-1 text-center font-bold">
+                      <span className={row.status === "PASS" ? "text-emerald-700" : "text-rose-700"}>
+                        {String(row.status)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {/* Section 3: Full-Width Standards-Based Technical Diagram */}
         <div className="space-y-2">

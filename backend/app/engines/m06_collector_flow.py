@@ -5,7 +5,7 @@ Fixes BUG-05 (alpha_Cu=0.00393, alpha_Al=0.00403 at T_op, BFS Pi-model) & BUG-06
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, List, Literal
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.core.standards_db import IEC_60949_MATERIALS, QCVN_26_2025
@@ -21,6 +21,7 @@ class CollectorBranch(BaseModel):
     from_node: str
     to_node: str
     line_type: Literal["cable", "submarine", "ohl"] = "cable"
+    catalog_id: Optional[str] = None
     material: Literal["Al", "Cu"] = "Al"
     length_km: float = Field(..., gt=0)
     R20_ohm_km: float = Field(..., gt=0)
@@ -41,6 +42,7 @@ def default_thang_hung_branches() -> List[CollectorBranch]:
 
 
 class M06Input(BaseModel):
+    route_type: Literal["onshore_cable", "submarine_cable", "overhead_line"] = Field("onshore_cable")
     Un_kV: float = Field(35.0, gt=0)
     U_slack_pu: float = Field(1.0, gt=0.8, le=1.15)
     f_Hz: float = Field(50.0, gt=0, le=60.0)

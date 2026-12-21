@@ -37,6 +37,7 @@ def default_ky_anh_segments() -> List[CollectorSegmentM07]:
 
 
 class M07Input(BaseModel):
+    route_type: Literal["onshore_cable", "submarine_cable", "overhead_line"] = Field("onshore_cable")
     P_rated_MW: float = Field(100.0, gt=0)
     n_wtg: int = Field(20, ge=1)
     U_collector_kV: float = Field(36.993, gt=0)

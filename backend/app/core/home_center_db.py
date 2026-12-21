@@ -306,13 +306,19 @@ def get_project_detail(project_id: str) -> Optional[Dict[str, Any]]:
         return None
     d = dict(row)
     state = json.loads(d.pop("state_json"))
-    # Auto-invalidate legacy pre-v3.1 WB08 cached sheets so 5-tab WB08 v3.1 always loads fresh
+    # Auto-invalidate legacy cached WB08 (pre-v3.1) and WB03 (pre-v3.2) sheets so new tabs always load fresh
     mr = state.get("module_results")
-    if isinstance(mr, dict) and isinstance(mr.get("WB08"), dict):
-        wb8_sheets = mr["WB08"].get("sheets") or []
-        names = [s.get("name") for s in wb8_sheets if isinstance(s, dict)]
-        if "1_Do_Wenner_2Lop" not in names:
-            mr.pop("WB08", None)
+    if isinstance(mr, dict):
+        if isinstance(mr.get("WB08"), dict):
+            wb8_sheets = mr["WB08"].get("sheets") or []
+            names8 = [s.get("name") for s in wb8_sheets if isinstance(s, dict)]
+            if "1_Do_Wenner_2Lop" not in names8:
+                mr.pop("WB08", None)
+        if isinstance(mr.get("WB03"), dict):
+            wb3_sheets = mr["WB03"].get("sheets") or []
+            names3 = [s.get("name") for s in wb3_sheets if isinstance(s, dict)]
+            if "PL5_NganMach_LoiCap" not in names3:
+                mr.pop("WB03", None)
     d["state"] = state
     return d
 

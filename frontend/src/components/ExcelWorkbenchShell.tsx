@@ -32,6 +32,7 @@ import {
 import {
   type ExcelCellModel,
   type ModuleCalcResponse,
+  type RouteType,
   type SweepResponse,
   type WorkbookId,
 } from "@/types/suite";
@@ -64,6 +65,8 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
     isRecalculatingDag,
     activeVoltageLevel,
     applyVoltageLevel,
+    activeRouteType,
+    applyRouteType,
     getWbInput,
     setWbInput,
     runWbCalc,
@@ -158,7 +161,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wbId]);
 
-  // Sync local inputs & charts whenever Master Cable spec or Voltage Level updates
+  // Sync local inputs & charts whenever Master Cable spec, Voltage Level, or Route Type updates
   useEffect(() => {
     const synced = state.module_inputs[wbId];
     if (synced && Object.keys(synced).length > 0) {
@@ -166,7 +169,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
       triggerSweep(synced, sweepParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.master_cable, state.context.Un_kV]);
+  }, [state.master_cable, state.context.Un_kV, state.context.route_type]);
 
   // Ensure fresh calculation if active project loads with no cached result (e.g. upgraded WB08 v3.1)
   useEffect(() => {
@@ -591,7 +594,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
         </div>
       </header>
 
-      {/* 1B. VOLTAGE-LEVEL SELECTOR BAR (22 / 35 / 66 Biển / 110 / 220 / 500 kV) */}
+      {/* 1B. VOLTAGE-LEVEL & ROUTE-TYPE SELECTOR BAR */}
       <div className="bg-slate-800 text-slate-100 px-3 py-1 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 text-[11px] print:hidden">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 font-bold text-amber-300 mr-1">
@@ -616,8 +619,45 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
               </button>
             );
           })}
+
+          {(wbId === "WB01" || wbId === "WB02" || wbId === "WB03" || wbId === "WB06" || wbId === "WB07" || wbId === "WB09") && (
+            <>
+              <span className="mx-1 text-slate-500">|</span>
+              <span className="font-bold text-cyan-300 mr-0.5">Loại tuyến:</span>
+              {(
+                [
+                  { id: "onshore_cable", label: "Cáp ngầm bờ" },
+                  { id: "submarine_cable", label: "Cáp ngầm biển" },
+                  { id: "overhead_line", label: "Đường dây trên không" },
+                ] as Array<{ id: RouteType; label: string }>
+              ).map((rt) => {
+                const isAct = activeRouteType === rt.id;
+                return (
+                  <button
+                    key={rt.id}
+                    type="button"
+                    onClick={async () => {
+                      await applyRouteType(rt.id, wbId);
+                      notify(`Đã chuyển Loại tuyến sang "${rt.label}" & đồng bộ DAG!`);
+                    }}
+                    className={`px-2 py-0.5 rounded font-semibold transition ${
+                      isAct
+                        ? rt.id === "submarine_cable"
+                          ? "bg-cyan-400 text-slate-950 shadow-sm"
+                          : rt.id === "overhead_line"
+                          ? "bg-amber-400 text-slate-950 shadow-sm"
+                          : "bg-emerald-400 text-slate-950 shadow-sm"
+                        : "bg-slate-700/80 text-slate-200 hover:bg-slate-600"
+                    }`}
+                  >
+                    {rt.label}
+                  </button>
+                );
+              })}
+            </>
+          )}
         </div>
-        <span className="hidden lg:inline text-[10px] text-slate-300">
+        <span className="hidden xl:inline text-[10px] text-slate-300">
           {VOLTAGE_PRESETS.find((v) => v.key === activeVoltageLevel)?.description}
         </span>
       </div>
@@ -770,6 +810,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
               <CustomTopologyPanel
                 wbId={wbId}
                 inputs={inputs}
+                catalog={catalog}
                 onChangeInputs={handleBulkInputChange}
                 onClose={() => setCustomPanelOpen(false)}
               />

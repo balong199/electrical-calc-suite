@@ -320,3 +320,63 @@ def test_wb08_v31_onshore_nearshore_offshore_and_5_sheets():
         assert expected in sheet_names, f"Missing sheet {expected} in {sheet_names}"
     sw = client.post("/api/v1/sweep/WB08", json={"base_inputs": d, "param_x": "t_s_s", "x_min": 0.2, "x_max": 1.2, "steps": 11}).json()
     assert len(sw.get("extra_charts", [])) >= 5
+
+
+def test_wb03_v32_halcom_golden_cases_and_5_bug_fixes():
+    # Halcom Golden Test: Cu 300 mm² (K=226, beta=234.5, 90 -> 250°C)
+    # t = 0.5s @ 8.43 kA -> I_AD = 60.706 kA, S_min = 41.7 mm²
+    r_05 = calculate_m03(M03Input(conductor_material="Cu", S_cond_mm2=300.0, theta_i_cond_C=90.0, theta_f_cond_C=250.0, Isc_3p_kA=8.43, t_fault_s=0.5))
+    assert r_05.outputs["beta_cond"] == 234.5
+    assert abs(r_05.outputs["I_AD_cond_kA"] - 60.706) < 0.05
+    assert abs(r_05.outputs["S_min_cond_mm2"] - 41.7) < 0.2
+
+    # t = 1.0s @ 8.43 kA -> I_AD = 42.925 kA, theta_actual ≈ 95.1-95.3°C
+    r_10_low = calculate_m03(M03Input(conductor_material="Cu", S_cond_mm2=300.0, theta_i_cond_C=90.0, theta_f_cond_C=250.0, Isc_3p_kA=8.43, t_fault_s=1.0))
+    assert abs(r_10_low.outputs["I_AD_cond_kA"] - 42.925) < 0.05
+    assert 94.8 <= r_10_low.outputs["theta_actual_cond_C"] <= 95.6
+
+    # t = 1.0s @ 39.64 kA -> theta_actual ≈ 222.3-222.6°C <= 250°C (PASS), S_min = 277.0 mm²
+    r_10_hi = calculate_m03(M03Input(conductor_material="Cu", S_cond_mm2=300.0, theta_i_cond_C=90.0, theta_f_cond_C=250.0, Isc_3p_kA=39.64, t_fault_s=1.0))
+    assert 221.5 <= r_10_hi.outputs["theta_actual_cond_C"] <= 223.5
+    assert abs(r_10_hi.outputs["S_min_cond_mm2"] - 277.0) < 0.5
+    assert r_10_hi.checks[0].status == "PASS"
+
+    # t = 3.0s -> I_AD = 24.783 kA
+    r_30 = calculate_m03(M03Input(conductor_material="Cu", S_cond_mm2=300.0, theta_i_cond_C=90.0, theta_f_cond_C=250.0, Isc_3p_kA=8.43, t_fault_s=3.0))
+    assert abs(r_30.outputs["I_AD_cond_kA"] - 24.783) < 0.05
+
+    # Halcom Bug #1: Mismatched core diameter (41.8 mm for 300 mm²) triggers geometry warning
+    r_bug1 = calculate_m03(M03Input(S_cond_mm2=300.0, d_cond_mm=41.8))
+    assert any("Halcom Bug #1" in w for w in r_bug1.warnings)
+
+    # Halcom Bug #4 & #5: True Sec 5.3/6.1 epsilon (not hardcoded 1.2) + IEC 61914 cleat force & L_cleat_max + PL9 ECC
+    assert r_10_hi.outputs["epsilon_non_adiabatic"] != 1.2
+    assert r_10_hi.outputs["L_cleat_max_m"] > 0
+    assert r_10_hi.outputs["S_min_ecc_mm2"] > 0
+
+    # API 4 official tabs + Catalog + Appendix A4 + 3 sweep charts
+    d = client.get("/api/v1/defaults/WB03").json()["defaults"]
+    res_api = client.post("/api/v1/calc/WB03", json=d).json()
+    names = [s["name"] for s in res_api["sheets"]]
+    for expected in ["PL5_NganMach_LoiCap", "PL6_NganMach_ManChan_Giap", "PL9_DayNoiDat_va_KepCap", "LienKet_WB"]:
+        assert expected in names, f"Missing WB03 tab {expected} in {names}"
+    assert len(res_api["outputs"]["pl5_time_table"]) == 4
+    sw = client.post("/api/v1/sweep/WB03", json={"base_inputs": d, "param_x": "t_fault_s", "x_min": 0.2, "x_max": 3.0, "steps": 15}).json()
+    assert len(sw.get("extra_charts", [])) >= 2
+
+
+def test_unified_3_route_types_and_dag_v32():
+    # Switch all 3 route types across WB01, WB02, WB03, WB06, WB07 cleanly
+    for rt in ("onshore_cable", "submarine_cable", "overhead_line"):
+        for wb in ("WB01", "WB02", "WB03", "WB06", "WB07"):
+            d = client.get(f"/api/v1/defaults/{wb}").json()["defaults"]
+            d["route_type"] = rt
+            r = client.post(f"/api/v1/calc/{wb}", json=d)
+            assert r.status_code == 200, f"{wb} failed for route_type={rt}: {r.text}"
+
+    # Verify DAG impact includes route_type and stays strictly acyclic
+    imp = client.post("/api/v1/dag/impact", json={"changed_fields": ["route_type", "S_cond_mm2"]}).json()
+    for target in ("WB01", "WB02", "WB03", "WB06", "WB07", "WB10"):
+        assert target in imp["recalc_wb_order"]
+    dag = client.get("/api/v1/dag").json()
+    assert dag["is_acyclic"] is True

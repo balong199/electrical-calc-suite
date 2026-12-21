@@ -44,12 +44,13 @@ export const WORKBOOK_META: Record<WorkbookId, WorkbookMeta> = {
     ],
   },
   WB03: {
-    id: "WB03", shortName: "Ngắn mạch & Kẹp cáp", title: "WB03 — Ngắn mạch Nhiệt & Lực kẹp Cáp / Cáp biển",
-    standards: "IEC 60949, IEC 60724, DNV-RP-F401, IEC 61914:2021",
-    excelRef: "CYMCAP_Short_Circuit_Comprehensive.xlsx",
+    id: "WB03", shortName: "Ngắn mạch PL5/6/9", title: "WB03 — Ngắn mạch Lõi cáp (PL5), Màn chắn (PL6), Dây nối đất & Kẹp cáp (PL9)",
+    standards: "IEC 60949 (β=234.5), IEC 60724, DNV-RP-F401, IEC 61914:2021",
+    excelRef: "Halcom PL5/PL6/PL9 & CYMCAP_Short_Circuit_Comprehensive.xlsx",
     catalogSource: "cables", defaultSweepParam: "t_fault_s",
     sliders: [
-      { param: "t_fault_s", label: "Thời gian cắt t", unit: "s", min: 0.1, max: 3.0, step: 0.05, sweepMin: 0.1, sweepMax: 3.0 },
+      { param: "t_fault_s", label: "Thời gian cắt t", unit: "s", min: 0.2, max: 3.0, step: 0.1, sweepMin: 0.2, sweepMax: 3.0 },
+      { param: "S_cond_mm2", label: "Tiết diện lõi S", unit: "mm²", min: 70, max: 1600, step: 25, sweepMin: 70, sweepMax: 1600 },
       { param: "i_peak_kA", label: "Dòng xung kích i_p", unit: "kA", min: 20, max: 140, step: 5, sweepMin: 20, sweepMax: 140 },
     ],
   },
