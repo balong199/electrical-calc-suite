@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { ModuleCalcResponse, WorkbookId } from "@/types/suite";
 
 interface SingleLineDiagramSvgProps {
@@ -1011,87 +1011,664 @@ function SldWB07({ inputs, result }: { inputs: Record<string, unknown>; result: 
 }
 
 /**
- * WB08: Dynamic Multi-Turbine & Substation Earthing Grid + 2-Layer Soil Stratigraphy (IEEE 80-2013)
+ * WB08 v3.1: 4-View Dynamic Earthing CAD Diagrams:
+ *   (1) Onshore Plan View: Foundation Ring + Dynamic Square Grid (nx×ny) + Rods + Deep Wells + Schwarz Rm
+ *   (2) Nearshore / Intertidal Cross-Section: High Pile Cap (RC Concrete / Steel Pipe) + High/Low Tide + Galvanic Red Alert
+ *   (3) Offshore Cross-Section: Monopile / Jacket + Coating f_bare + GACP Anodes + Transition Piece + Sea GPR
+ *   (4) Multi-Site Overview (TB1..TBn & TBA)
  */
-function SldWB08({ result }: { result: ModuleCalcResponse }) {
+function SldWB08({ inputs, result }: { inputs: Record<string, unknown>; result: ModuleCalcResponse }) {
   const o = result.outputs as Record<string, unknown>;
   const sites = (Array.isArray(o.sites_summary) ? o.sites_summary : []) as Array<Record<string, unknown>>;
+  const wenner = (o.wenner && typeof o.wenner === "object" ? o.wenner : {}) as Record<string, unknown>;
+  const nearshore = (o.nearshore && typeof o.nearshore === "object" ? o.nearshore : {}) as Record<string, unknown>;
+  const offshore = (o.offshore && typeof o.offshore === "object" ? o.offshore : {}) as Record<string, unknown>;
+
+  const modeToView = (m: unknown): "onshore" | "nearshore" | "offshore" | "multisite" => {
+    const s = String(m ?? "onshore_ring_square_grid");
+    if (s === "nearshore_high_pile") return "nearshore";
+    if (s === "offshore_monopile_jacket") return "offshore";
+    if ((s === "substation_grid" || s === "substation_ieee80") && sites.length > 1) return "multisite";
+    return "onshore";
+  };
+
+  const [view, setView] = useState<"onshore" | "nearshore" | "offshore" | "multisite">(() =>
+    modeToView(inputs.design_mode ?? o.design_mode)
+  );
+
+  useEffect(() => {
+    setView(modeToView(inputs.design_mode ?? o.design_mode));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputs.design_mode]);
+
+  const fmt = (v: unknown, fallback = "—") => (v === null || v === undefined || Number.isNaN(Number(v)) ? fallback : String(v));
+
+  // Shared numeric parameters
+  const Lx = Math.max(4, Number(inputs.L_x_m ?? 22));
+  const Ly = Math.max(4, Number(inputs.L_y_m ?? 22));
+  const Dsp = Math.max(1, Number(inputs.D_spacing_m ?? 4.4));
+  const rRing = Math.max(2, Number(inputs.r_ring_m ?? 9.5));
+  const nRods = Math.max(0, Math.round(Number(inputs.n_rods ?? 8)));
+  const nWells = Math.max(0, Math.round(Number(inputs.n_deep_wells ?? 1)));
+  const LWell = Number(inputs.L_well_m ?? 30);
+  const incRing = inputs.include_foundation_ring !== false;
+  const incGrid = inputs.include_square_grid !== false;
+
+  const Em = Number(o.E_m_V ?? 0);
+  const Utx = Number(o.U_tx_V ?? 1);
+  const Es = Number(o.E_s_V ?? 0);
+  const Ub = Number(o.U_b_V ?? 1);
+  const emOk = Em <= Utx;
+  const esOk = Es <= Ub;
+
+  const nsGalvanic = Boolean(nearshore.galvanic_alert);
+  const nsPileType = String(nearshore.pile_type ?? inputs.nearshore_pile_type ?? "rc_concrete");
+  const nsMaterial = String(nearshore.material ?? inputs.nearshore_material ?? "ss316l");
+  const nsNPiles = Math.max(2, Math.round(Number(inputs.nearshore_n_piles ?? 12)));
+  const nsHTide = Number(inputs.nearshore_h_tide_max_m ?? 4.0);
+  const nsLEmb = Number(inputs.nearshore_L_emb_m ?? 22.0);
+  const nsRhoMud = Number(inputs.nearshore_rho_mud_ohm_m ?? 25.0);
+  const nsRLow = Number(nearshore.R_low_tide_ohm ?? 0);
+  const nsRHigh = Number(nearshore.R_high_tide_ohm ?? 0);
+
+  const offType = String(offshore.offshore_type ?? inputs.offshore_type ?? "monopile");
+  const offD = Number(inputs.offshore_D_m ?? 7.0);
+  const offHWater = Number(inputs.offshore_h_water_m ?? 25.0);
+  const offLEmb = Number(inputs.offshore_L_emb_m ?? 30.0);
+  const offFBare = Number(offshore.f_bare ?? inputs.offshore_f_bare ?? 0.15);
+  const offNLegs = Math.max(3, Math.min(4, Math.round(Number(inputs.offshore_n_legs ?? 4))));
+  const offGacp = offshore.gacp_compatible !== false;
+  const offR = Number(offshore.R_offshore_ohm ?? 0);
+  const offGpr = Number(offshore.GPR_sea_V ?? 0);
+
+  // Dynamic Onshore Plan geometry
+  const nxDraw = Math.min(9, Math.max(2, Math.round(Lx / Dsp) + 1));
+  const nyDraw = Math.min(8, Math.max(2, Math.round(Ly / Dsp) + 1));
+  const gridBoxX = 56;
+  const gridBoxY = 76;
+  const gridBoxW = 356;
+  const gridBoxH = 228;
+  const ringRpx = Math.min(gridBoxW, gridBoxH) * 0.44 * Math.min(1.05, Math.max(0.35, (2 * rRing) / Math.max(Lx, Ly)));
+  const cxGrid = gridBoxX + gridBoxW / 2;
+  const cyGrid = gridBoxY + gridBoxH / 2;
+
+  // Compute perimeter rod positions
+  const rodCoords: Array<{ x: number; y: number }> = [];
+  const rodsToDraw = Math.min(24, nRods);
+  for (let i = 0; i < rodsToDraw; i++) {
+    const t = i / Math.max(1, rodsToDraw);
+    const perim = 2 * (gridBoxW + gridBoxH);
+    const dist = t * perim;
+    if (dist <= gridBoxW) rodCoords.push({ x: gridBoxX + dist, y: gridBoxY });
+    else if (dist <= gridBoxW + gridBoxH) rodCoords.push({ x: gridBoxX + gridBoxW, y: gridBoxY + (dist - gridBoxW) });
+    else if (dist <= 2 * gridBoxW + gridBoxH) rodCoords.push({ x: gridBoxX + gridBoxW - (dist - gridBoxW - gridBoxH), y: gridBoxY + gridBoxH });
+    else rodCoords.push({ x: gridBoxX, y: gridBoxY + gridBoxH - (dist - 2 * gridBoxW - gridBoxH) });
+  }
+
+  // Deep well corners
+  const wellCorners = [
+    { x: gridBoxX + 12, y: gridBoxY + 12 },
+    { x: gridBoxX + gridBoxW - 12, y: gridBoxY + 12 },
+    { x: gridBoxX + gridBoxW - 12, y: gridBoxY + gridBoxH - 12 },
+    { x: gridBoxX + 12, y: gridBoxY + gridBoxH - 12 },
+  ];
+
+  // Multi-site SVG dimensions
   const cols = Math.min(3, Math.max(1, sites.length));
   const rows = Math.ceil(Math.max(1, sites.length) / cols);
   const cardW = 264;
   const cardH = 162;
   const gap = 16;
-  const svgW = Math.max(660, cols * cardW + (cols + 1) * gap);
-  const svgH = 66 + rows * (cardH + gap) + 16;
+  const msSvgW = Math.max(660, cols * cardW + (cols + 1) * gap);
+  const msSvgH = 66 + rows * (cardH + gap) + 16;
 
   return (
-    <svg viewBox={`0 0 ${svgW} ${svgH}`} className="w-full h-auto bg-white">
-      <rect x={0} y={0} width={svgW} height={34} fill="#78350f" />
-      <text x={14} y={21} fontSize={11} fontWeight="bold" fill="#fef3c7">
-        WB08 — TIẾP ĐỊA WTG &amp; TBA + ĐỊA CHẤT 2 LỚP ({sites.length} VỊ TRÍ — IEEE 80)
-      </text>
-      <StatusBadge x={svgW - 58} y={9} status={result.overall_status} />
+    <div className="bg-white">
+      {/* Interactive 4-View Selector Bar */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px]">
+        <span className="font-bold text-slate-600 mr-1">Hình vẽ kỹ thuật WB08:</span>
+        {(
+          [
+            { id: "onshore", label: "1. Trên bờ (Vòng móng + Lưới)" },
+            { id: "nearshore", label: nsGalvanic ? "2. Gần bờ (⚠ Ăn mòn Đỏ)" : "2. Gần bờ / Bãi triều" },
+            { id: "offshore", label: `3. Ngoài khơi (${offType === "jacket" ? "Jacket" : "Monopile"})` },
+            { id: "multisite", label: `4. Nhiều TB & TBA (${sites.length})` },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setView(tab.id)}
+            className={`rounded px-2.5 py-0.5 font-semibold transition ${
+              view === tab.id
+                ? tab.id === "nearshore" && nsGalvanic
+                  ? "bg-red-600 text-white"
+                  : "bg-amber-800 text-white"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-amber-50"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-      <line x1={gap} y1={50} x2={svgW - gap} y2={50} stroke="#15803d" strokeWidth={2.5} strokeDasharray="6 3" />
-      <text x={svgW / 2} y={46} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#166534" fontFamily="monospace">
-        DÂY TIẾP ĐỊA LIÊN KẾT MẠNG THU GOM (PE / VỎ CÁP)
-      </text>
+      {/* VIEW 1: ONSHORE PLAN VIEW (FOUNDATION RING + SQUARE GRID + SCHWARZ Rm + DEEP WELLS) */}
+      {view === "onshore" && (
+        <svg viewBox="0 0 880 360" className="w-full h-auto bg-white">
+          <rect x={0} y={0} width={880} height={34} fill="#78350f" />
+          <text x={14} y={21} fontSize={11} fontWeight="bold" fill="#fef3c7">
+            WB08.2 — MẶT BẰNG TIẾP ĐỊA TUABIN TRÊN BỜ: VÒNG MÓNG + LƯỚI VUÔNG &amp; GIẾNG SÂU (IEEE 80-2013)
+          </text>
+          <StatusBadge x={822} y={9} status={result.overall_status} />
 
-      {sites.map((st, idx) => {
-        const c = idx % cols;
-        const r = Math.floor(idx / cols);
-        const x = gap + c * (cardW + gap);
-        const y = 66 + r * (cardH + gap);
-        const siteStatus = String(st.status || "PASS");
-        const sc = statusColor(siteStatus);
-        const isTba = String(st.design_mode) === "substation_grid";
+          {/* Left CAD Panel: Plan View */}
+          <rect x={14} y={44} width={452} height={304} rx={8} fill="#fffbeb" stroke="#d97706" strokeWidth={1.2} />
+          <text x={26} y={62} fontSize={9.5} fontWeight="bold" fill="#92400e">
+            MẶT BẰNG BỐ TRÍ (PLAN VIEW): {Lx}m × {Ly}m · Bước D = {Dsp}m · r_móng = {rRing}m
+          </text>
 
-        return (
-          <g key={idx} transform={`translate(${x}, ${y})`}>
-            {r === 0 && <line x1={cardW / 2} y1={-16} x2={cardW / 2} y2={0} stroke="#15803d" strokeWidth={2} />}
-            <rect x={0} y={0} width={cardW} height={cardH} rx={8} fill={sc.fill} fillOpacity={0.3} stroke={sc.stroke} strokeWidth={1.8} />
-            <text x={10} y={18} fontSize={10.5} fontWeight="bold" fill="#0f172a" fontFamily="monospace">
-              {String(st.site_id || `TB${idx + 1}`)} ({isTba ? "Lưới TBA" : "Móng WTG"})
+          {/* Outer Square Grid */}
+          {incGrid ? (
+            <g>
+              <rect x={gridBoxX} y={gridBoxY} width={gridBoxW} height={gridBoxH} fill="#ffffff" stroke="#b45309" strokeWidth={2.2} />
+              {Array.from({ length: nxDraw - 2 }).map((_, i) => {
+                const gx = gridBoxX + ((i + 1) * gridBoxW) / (nxDraw - 1);
+                return <line key={`vx-${i}`} x1={gx} y1={gridBoxY} x2={gx} y2={gridBoxY + gridBoxH} stroke="#d97706" strokeWidth={1.1} strokeDasharray="4 2" />;
+              })}
+              {Array.from({ length: nyDraw - 2 }).map((_, j) => {
+                const gy = gridBoxY + ((j + 1) * gridBoxH) / (nyDraw - 1);
+                return <line key={`hy-${j}`} x1={gridBoxX} y1={gy} x2={gridBoxX + gridBoxW} y2={gy} stroke="#d97706" strokeWidth={1.1} strokeDasharray="4 2" />;
+              })}
+            </g>
+          ) : (
+            <rect x={gridBoxX} y={gridBoxY} width={gridBoxW} height={gridBoxH} fill="#ffffff" stroke="#cbd5e1" strokeWidth={1.2} strokeDasharray="6 4" />
+          )}
+
+          {/* Circular WTG Foundation Ring + Equipotential Bonding Straps */}
+          {incRing && (
+            <g>
+              {/* 4 Radial Bonding Straps linking Ring to Grid */}
+              <line x1={cxGrid - ringRpx} y1={cyGrid} x2={gridBoxX} y2={cyGrid} stroke="#15803d" strokeWidth={2} />
+              <line x1={cxGrid + ringRpx} y1={cyGrid} x2={gridBoxX + gridBoxW} y2={cyGrid} stroke="#15803d" strokeWidth={2} />
+              <line x1={cxGrid} y1={cyGrid - ringRpx} x2={cxGrid} y2={gridBoxY} stroke="#15803d" strokeWidth={2} />
+              <line x1={cxGrid} y1={cyGrid + ringRpx} x2={cxGrid} y2={gridBoxY + gridBoxH} stroke="#15803d" strokeWidth={2} />
+              {/* Foundation Ring Conductor */}
+              <circle cx={cxGrid} cy={cyGrid} r={ringRpx} fill="#ffedd5" fillOpacity={0.55} stroke="#ea580c" strokeWidth={3} />
+              {/* Inner Concrete Foundation & Steel Tower Base */}
+              <circle cx={cxGrid} cy={cyGrid} r={ringRpx * 0.72} fill="#e2e8f0" stroke="#64748b" strokeWidth={1.4} strokeDasharray="4 2" />
+              <circle cx={cxGrid} cy={cyGrid} r={Math.max(18, ringRpx * 0.34)} fill="#334155" stroke="#0f172a" strokeWidth={1.6} />
+              <text x={cxGrid} y={cyGrid + 3} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#f8fafc" fontFamily="monospace">
+                {String(inputs.turbine_id ?? "TB1")}
+              </text>
+              <text x={cxGrid} y={cyGrid + ringRpx * 0.56} textAnchor="middle" fontSize={7.8} fontWeight="bold" fill="#9a3412" fontFamily="monospace">
+                Vòng móng r={rRing}m
+              </text>
+            </g>
+          )}
+
+          {/* Perimeter Vertical Rods */}
+          {rodCoords.map((pt, idx) => (
+            <circle key={`rod-${idx}`} cx={pt.x} cy={pt.y} r={3.6} fill="#15803d" stroke="#ffffff" strokeWidth={0.9} />
+          ))}
+
+          {/* Deep Well Boreholes */}
+          {wellCorners.slice(0, Math.min(4, nWells)).map((pt, idx) => (
+            <g key={`well-${idx}`}>
+              <circle cx={pt.x} cy={pt.y} r={7} fill="#dbeafe" stroke="#1d4ed8" strokeWidth={2} />
+              <circle cx={pt.x} cy={pt.y} r={2.5} fill="#1d4ed8" />
+            </g>
+          ))}
+
+          {/* Dimension labels & Legend */}
+          <text x={cxGrid} y={gridBoxY + gridBoxH + 15} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#78350f" fontFamily="monospace">
+            Lx = {Lx} m ({nxDraw} thanh) · L_c = {fmt(o.L_c_m)} m
+          </text>
+          <text x={28} y={cyGrid} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#78350f" fontFamily="monospace" transform={`rotate(-90, 28, ${cyGrid})`}>
+            Ly = {Ly} m ({nyDraw} thanh)
+          </text>
+
+          {/* Mini Legend row at bottom of left panel */}
+          <g transform="translate(26, 330)" fontSize={8} fontFamily="monospace" fill="#334155">
+            <circle cx={5} cy={3} r={3.5} fill="#15803d" />
+            <text x={13} y={6}>Cọc ({nRods}×{String(inputs.L_rod_m ?? 2.4)}m)</text>
+            <circle cx={120} cy={3} r={5} fill="#dbeafe" stroke="#1d4ed8" strokeWidth={1.6} />
+            <text x={130} y={6}>Giếng sâu ({nWells}×{LWell}m)</text>
+            <line x1={264} y1={3} x2={280} y2={3} stroke="#ea580c" strokeWidth={3} />
+            <text x={285} y={6}>Vòng móng ({incRing ? "BẬT" : "TẮT"})</text>
+          </g>
+
+          {/* Right Panel 1: 2-Layer Soil Stratigraphy & Wenner Fit */}
+          <rect x={478} y={44} width={388} height={92} rx={8} fill="#f8fafc" stroke="#94a3b8" strokeWidth={1.2} />
+          <text x={490} y={61} fontSize={9.5} fontWeight="bold" fill="#1e3a8a">
+            1. ĐỊA CHẤT 2 LỚP (WENNER 4 CỌC — RMS = {fmt(wenner.rms_error_pct)}%)
+          </text>
+          <rect x={490} y={70} width={150} height={24} fill="#fef3c7" stroke="#d97706" strokeWidth={1} />
+          <text x={565} y={85} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#92400e" fontFamily="monospace">
+            Lớp 1: ρ1={String(inputs.rho_1_ohm_m ?? 250)} Ω·m (H1={String(inputs.h_layer1_m ?? 5)}m)
+          </text>
+          <rect x={490} y={94} width={150} height={30} fill="#fde68a" stroke="#b45309" strokeWidth={1} />
+          <text x={565} y={112} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#78350f" fontFamily="monospace">
+            Lớp 2: ρ2={String(inputs.rho_2_ohm_m ?? 120)} Ω·m (∞)
+          </text>
+          <g transform="translate(652, 74)" fontFamily="monospace" fontSize={8.8} fill="#0f172a">
+            <text x={0} y={10} fontWeight="bold">ρ_eff = {fmt(o.rho_eff_ohm_m)} Ω·m</text>
+            <text x={0} y={26}>Hệ số phản xạ K = {fmt(wenner.reflection_K)}</text>
+            <text x={0} y={42}>Đá dăm Cs = {fmt(o.C_s)}</text>
+          </g>
+
+          {/* Right Panel 2: Schwarz Mutual Resistance Rm & Deep Well BUG-09 */}
+          <rect x={478} y={146} width={388} height={96} rx={8} fill="#eff6ff" stroke="#2563eb" strokeWidth={1.2} />
+          <text x={490} y={163} fontSize={9.5} fontWeight="bold" fill="#1e40af">
+            2. ĐIỆN TRỞ TƯƠNG HỖ SCHWARZ (IEEE 80 EQ. 53) &amp; GIẾNG SÂU
+          </text>
+          <g transform="translate(490, 178)" fontFamily="monospace" fontSize={9} fill="#0f172a">
+            <text x={0} y={6}>R1 (Lưới+Vòng) = {fmt(o.R_1_schwarz_ohm)} Ω</text>
+            <text x={200} y={6}>R2 (Cọc) = {fmt(o.R_2_schwarz_ohm, "N/A")} Ω</text>
+            <text x={0} y={24} fontWeight="bold" fill="#1d4ed8">Rm (Tương hỗ) = {fmt(o.R_m_schwarz_ohm)} Ω</text>
+            <text x={200} y={24}>R_giếng = {fmt(o.R_well_single_ohm, "N/A")} Ω</text>
+            <text x={0} y={44} fontSize={10.5} fontWeight="bold" fill="#0f766e">
+              R_onshore = {fmt(o.R_onshore_ohm)} Ω
             </text>
-            <StatusBadge x={cardW - 52} y={6} status={siteStatus} />
+            <text x={200} y={44} fontWeight="bold" fill="#475569">
+              A_min (Eq.37) = {fmt(o.A_min_mm2)} mm²
+            </text>
+          </g>
 
-            {/* Mesh Grid + 2-Layer Soil Mini-Section */}
-            <g transform="translate(12, 28)">
-              {/* Top-down mesh */}
-              <rect x={0} y={0} width={72} height={52} fill="#ffffff" stroke="#b45309" strokeWidth={1.4} />
-              {[18, 36, 54].map((gx) => <line key={gx} x1={gx} y1={0} x2={gx} y2={52} stroke="#d97706" strokeWidth={0.9} />)}
-              {[17, 34].map((gy) => <line key={gy} x1={0} y1={gy} x2={72} y2={gy} stroke="#d97706" strokeWidth={0.9} />)}
-              <circle cx={0} cy={0} r={2.5} fill="#0f172a" />
-              <circle cx={72} cy={0} r={2.5} fill="#0f172a" />
-              <circle cx={0} cy={52} r={2.5} fill="#0f172a" />
-              <circle cx={72} cy={52} r={2.5} fill="#0f172a" />
-              {/* 2-Layer Soil bar below */}
-              <rect x={0} y={60} width={72} height={22} fill="#fef3c7" stroke="#d97706" strokeWidth={0.9} />
-              <text x={36} y={74} textAnchor="middle" fontSize={7.8} fontWeight="bold" fill="#92400e" fontFamily="monospace">ρ1={String(st.rho_1_ohm_m)}</text>
-              <rect x={0} y={82} width={72} height={24} fill="#fde68a" stroke="#b45309" strokeWidth={0.9} />
-              <text x={36} y={97} textAnchor="middle" fontSize={7.8} fontWeight="bold" fill="#78350f" fontFamily="monospace">ρ2={String(st.rho_2_ohm_m)}</text>
-              {/* Deep well vertical shaft */}
-              <line x1={62} y1={52} x2={62} y2={106} stroke="#2563eb" strokeWidth={2.5} />
+          {/* Right Panel 3: Step & Touch Safety */}
+          <rect x={478} y={252} width={388} height={96} rx={8} fill={emOk && esOk ? "#f0fdf4" : "#fef2f2"} stroke={emOk && esOk ? "#16a34a" : "#dc2626"} strokeWidth={1.4} />
+          <text x={490} y={269} fontSize={9.5} fontWeight="bold" fill={emOk && esOk ? "#166534" : "#991b1b"}>
+            3. KIỂM TRA AN TOÀN ÁP TIẾP XÚC &amp; ÁP BƯỚC (I_G = {fmt(o.I_G_A)} A)
+          </text>
+          <g transform="translate(490, 286)" fontFamily="monospace" fontSize={9.5}>
+            <text x={0} y={8} fontWeight="bold" fill={emOk ? "#15803d" : "#b91c1c"}>
+              Áp tiếp xúc Em = {fmt(o.E_m_V)} V  vs  U_tx ≤ {fmt(o.U_tx_V)} V
+            </text>
+            <StatusBadge x={316} y={-4} status={emOk ? "PASS" : "FAIL"} />
+            <text x={0} y={32} fontWeight="bold" fill={esOk ? "#15803d" : "#b91c1c"}>
+              Áp bước Es = {fmt(o.E_s_V)} V  vs  U_b ≤ {fmt(o.U_b_V)} V
+            </text>
+            <StatusBadge x={316} y={20} status={esOk ? "PASS" : "FAIL"} />
+            <text x={0} y={52} fontSize={8.5} fill="#475569">
+              GPR = {fmt(o.GPR_V)} V · Thời gian cắt t_s = {String(inputs.t_s_s ?? 0.5)} s · Người {String(inputs.body_weight_kg ?? 50)} kg
+            </text>
+          </g>
+        </svg>
+      )}
+
+      {/* VIEW 2: NEARSHORE / INTERTIDAL HIGH PILE CAP + LOW/HIGH TIDE + GALVANIC ALERT */}
+      {view === "nearshore" && (
+        <svg viewBox="0 0 880 375" className="w-full h-auto bg-white">
+          <rect x={0} y={0} width={880} height={34} fill="#0e7490" />
+          <text x={14} y={21} fontSize={11} fontWeight="bold" fill="#ecfeff">
+            WB08.3 — MẶT CẮT TIẾP ĐỊA TUABIN GẦN BỜ / BÃI TRIỀU (ĐÀI CỌC CAO — TRIỀU KIỆT &amp; TRIỀU CƯỜNG)
+          </text>
+          <StatusBadge x={822} y={9} status={nsGalvanic || nsRLow > 4.0 ? "FAIL" : "PASS"} />
+
+          {/* Galvanic Corrosion Red Alert Banner */}
+          {nsGalvanic && (
+            <g transform="translate(14, 40)">
+              <rect x={0} y={0} width={852} height={26} rx={5} fill="#dc2626" />
+              <text x={426} y={17} textAnchor="middle" fontSize={10} fontWeight="bold" fill="#ffffff" fontFamily="monospace">
+                ⚠ CẢNH BÁO ĐỎ ĂN MÒN GALVANIC (DNV-RP-B401): CẤM DÙNG ĐỒNG TRẦN TRONG NƯỚC MẶN — ĐỔI SANG INOX 316L / THÉP MẠ KẼM!
+              </text>
+            </g>
+          )}
+
+          {/* Left Cross-Section Diagram */}
+          <g transform={`translate(14, ${nsGalvanic ? 72 : 44})`}>
+            <rect x={0} y={0} width={474} height={294} rx={8} fill="#f0f9ff" stroke="#0284c7" strokeWidth={1.2} />
+            <text x={12} y={18} fontSize={9.5} fontWeight="bold" fill="#075985">
+              MẶT CẮT ĐÀI CỌC CAO ({nsPileType === "rc_concrete" ? "Cọc BTCT" : "Cọc Ống thép"} · N_p = {nsNPiles} cọc)
+            </text>
+
+            {/* WTG Tower Silhouette (shifted right to cx=305 to leave clean x=16..188 label column) */}
+            <polygon points="290,26 320,26 328,84 282,84" fill="#e2e8f0" stroke="#334155" strokeWidth={1.8} />
+            <text x={305} y={58} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#0f172a" fontFamily="monospace">WTG</text>
+
+            {/* Concrete High Pile Cap */}
+            <rect x={198} y={84} width={214} height={28} rx={3} fill="#94a3b8" stroke="#334155" strokeWidth={2} />
+            <text x={305} y={102} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#ffffff" fontFamily="monospace">
+              ĐÀI CỌC CAO BTCT (NỐI ĐẲNG THẾ)
+            </text>
+
+            {/* Equipotential Bonding Bar on Pile Cap */}
+            <line x1={210} y1={112} x2={400} y2={112} stroke={nsGalvanic ? "#dc2626" : "#16a34a"} strokeWidth={3.5} />
+
+            {/* High Tide Seawater Zone */}
+            <rect x={16} y={136} width={442} height={64} fill="#bae6fd" fillOpacity={0.75} />
+            <path d="M 16 136 Q 40 131 64 136 T 112 136 T 160 136 T 208 136 T 256 136 T 304 136 T 352 136 T 400 136 T 458 136" fill="none" stroke="#0284c7" strokeWidth={2} />
+            <rect x={20} y={142} width={164} height={46} rx={4} fill="#ffffff" fillOpacity={0.88} stroke="#38bdf8" strokeWidth={0.9} />
+            <text x={26} y={157} fontSize={8.2} fontWeight="bold" fill="#0369a1" fontFamily="monospace">
+              Triều cường: h_max = {nsHTide} m
+            </text>
+            <text x={26} y={171} fontSize={7.8} fill="#0c4a6e" fontFamily="monospace">
+              Nước mặn ρ_sw = {String(inputs.nearshore_rho_sw_ohm_m ?? 0.3)} Ω·m
+            </text>
+            <text x={26} y={183} fontSize={7.5} fill="#0369a1" fontFamily="monospace">
+              R_cường = {fmt(nearshore.R_high_tide_ohm)} Ω
+            </text>
+
+            {/* Mud / Intertidal Seabed Zone (Low Tide h=0m line) */}
+            <rect x={16} y={200} width={442} height={82} fill="#d6c5b3" stroke="#78350f" strokeWidth={1} />
+            <line x1={16} y1={200} x2={458} y2={200} stroke="#dc2626" strokeWidth={2} strokeDasharray="6 3" />
+            <rect x={20} y={208} width={164} height={62} rx={4} fill="#fffbeb" fillOpacity={0.92} stroke="#b45309" strokeWidth={0.9} />
+            <text x={26} y={222} fontSize={8} fontWeight="bold" fill="#991b1b" fontFamily="monospace">
+              Triều kiệt (h_0 = 0 m)
+            </text>
+            <text x={26} y={235} fontSize={7.6} fill="#78350f" fontFamily="monospace">
+              Kịch bản xấu nhất (cạn nước)
+            </text>
+            <text x={26} y={249} fontSize={7.8} fontWeight="bold" fill="#78350f" fontFamily="monospace">
+              Đất bùn: ρ_mud = {nsRhoMud} Ω·m
+            </text>
+            <text x={26} y={263} fontSize={7.8} fill="#78350f" fontFamily="monospace">
+              Ngàm cọc: L_emb = {nsLEmb} m
+            </text>
+
+            {/* Dynamic Piles (5 visual columns representing N_p piles, cleanly inside x=212..398) */}
+            {Array.from({ length: Math.min(6, Math.max(3, Math.round(nsNPiles / 2))) }).map((_, idx, arr) => {
+              const px = 216 + (idx * 178) / Math.max(1, arr.length - 1);
+              return (
+                <g key={`pile-${idx}`}>
+                  <rect
+                    x={px - 7.5}
+                    y={112}
+                    width={15}
+                    height={156}
+                    fill={nsPileType === "rc_concrete" ? "#cbd5e1" : "#475569"}
+                    stroke={nsPileType === "rc_concrete" ? "#475569" : "#0f172a"}
+                    strokeWidth={1.5}
+                  />
+                  {/* Rebar cage inside RC Concrete pile */}
+                  {nsPileType === "rc_concrete" && (
+                    <line x1={px} y1={114} x2={px} y2={266} stroke="#ea580c" strokeWidth={2.2} strokeDasharray="4 2" />
+                  )}
+                </g>
+              );
+            })}
+
+            {/* Dimension L_emb on far right */}
+            <line x1={422} y1={200} x2={422} y2={268} stroke="#78350f" strokeWidth={1.5} />
+            <line x1={418} y1={200} x2={426} y2={200} stroke="#78350f" strokeWidth={1.2} />
+            <line x1={418} y1={268} x2={426} y2={268} stroke="#78350f" strokeWidth={1.2} />
+            <text x={426} y={238} fontSize={7.8} fontWeight="bold" fill="#78350f" fontFamily="monospace">
+              {nsLEmb}m
+            </text>
+          </g>
+
+          {/* Right Results Cards */}
+          <g transform={`translate(500, ${nsGalvanic ? 72 : 44})`}>
+            {/* Card 1: Low Tide (Worst Case) */}
+            <rect x={0} y={0} width={366} height={92} rx={8} fill={nsRLow <= 4.0 ? "#f0fdf4" : "#fef2f2"} stroke={nsRLow <= 4.0 ? "#16a34a" : "#dc2626"} strokeWidth={1.4} />
+            <text x={12} y={18} fontSize={9.5} fontWeight="bold" fill="#0f172a">
+              1. KỊCH BẢN TRIỀU KIỆT (h_0 = 0 m — XẤU NHẤT)
+            </text>
+            <StatusBadge x={312} y={6} status={nsRLow <= 4.0 ? "PASS" : "FAIL"} />
+            <g transform="translate(12, 36)" fontFamily="monospace" fontSize={9} fill="#0f172a">
+              <text x={0} y={6}>R_sb,1 (đất bùn) = {fmt(nearshore.R_sb_1_ohm)} Ω</text>
+              <text x={196} y={6}>R_conc,1 = {fmt(nearshore.R_conc_1_ohm)} Ω</text>
+              <text x={0} y={26} fontSize={10.5} fontWeight="bold" fill={nsRLow <= 4.0 ? "#15803d" : "#b91c1c"}>
+                R_kiệt = {fmt(nearshore.R_low_tide_ohm)} Ω (≤ 4.0 Ω)
+              </text>
+              <text x={0} y={44} fill="#475569">GPR Triều kiệt = {fmt(nearshore.GPR_low_tide_V)} V</text>
             </g>
 
-            {/* Engineering Results */}
-            <g transform="translate(94, 34)" fontFamily="monospace" fontSize={9}>
-              <text x={0} y={10} fontWeight="bold" fill="#0f172a">R_g = {String(st.R_total_ohm)} Ω</text>
-              <text x={0} y={28} fontWeight="bold" fill={Number(st.E_m_V) > Number(st.U_tx_V) ? "#b91c1c" : "#15803d"}>
-                Em = {String(st.E_m_V)} V
+            {/* Card 2: High Tide */}
+            <rect x={0} y={102} width={366} height={88} rx={8} fill="#eff6ff" stroke="#2563eb" strokeWidth={1.2} />
+            <text x={12} y={120} fontSize={9.5} fontWeight="bold" fill="#1e3a8a">
+              2. KỊCH BẢN TRIỀU CƯỜNG (NGẬP NƯỚC h = {nsHTide} m)
+            </text>
+            <StatusBadge x={312} y={108} status={nsRHigh <= 4.0 ? "PASS" : "FAIL"} />
+            <g transform="translate(12, 138)" fontFamily="monospace" fontSize={9} fill="#0f172a">
+              <text x={0} y={6}>R_sw,1 (nước mặn) = {fmt(nearshore.R_sw_1_ohm, "N/A")} Ω</text>
+              <text x={0} y={24} fontSize={10.5} fontWeight="bold" fill="#1d4ed8">
+                R_cường = {fmt(nearshore.R_high_tide_ohm)} Ω
               </text>
-              <text x={0} y={40} fill="#64748b">U_tx ≤ {String(st.U_tx_V)} V</text>
-              <text x={0} y={58} fontWeight="bold" fill={Number(st.E_s_V) > Number(st.U_b_V) ? "#b91c1c" : "#15803d"}>
-                Es = {String(st.E_s_V)} V
+              <text x={196} y={24} fill="#475569">GPR = {fmt(nearshore.GPR_high_tide_V)} V</text>
+              <text x={0} y={40} fontSize={8.2} fill="#475569">Hiệu suất nhóm cọc: N_p = {nsNPiles} · η_p = {String(inputs.nearshore_eta_group ?? 0.65)}</text>
+            </g>
+
+            {/* Card 3: Material & Galvanic DNV-RP-B401 */}
+            <rect x={0} y={200} width={366} height={94} rx={8} fill={nsGalvanic ? "#fef2f2" : "#f8fafc"} stroke={nsGalvanic ? "#dc2626" : "#64748b"} strokeWidth={1.4} />
+            <text x={12} y={218} fontSize={9.5} fontWeight="bold" fill={nsGalvanic ? "#991b1b" : "#0f172a"}>
+              3. VẬT LIỆU &amp; CHỐNG ĂN MÒN (DNV-RP-B401)
+            </text>
+            <StatusBadge x={312} y={206} status={nsGalvanic ? "FAIL" : "PASS"} />
+            <g transform="translate(12, 238)" fontFamily="monospace" fontSize={9}>
+              <text x={0} y={6} fontWeight="bold" fill={nsGalvanic ? "#b91c1c" : "#15803d"}>
+                Vật liệu chọn: {nsMaterial === "bare_copper" ? "ĐỒNG TRẦN (CẤM!)" : nsMaterial === "ss316l" ? "INOX 316L (ĐẠT)" : "THÉP MẠ KẼM (ĐẠT)"}
               </text>
-              <text x={0} y={70} fill="#64748b">U_b ≤ {String(st.U_b_V)} V</text>
-              <text x={0} y={92} fontSize={8} fill="#1d4ed8">Cọc sâu + Lưới IEEE 80</text>
-              <text x={0} y={106} fontSize={8} fill="#475569">Đất 2 lớp (Ω·m)</text>
+              <text x={0} y={24} fill="#0f172a">
+                Dây đẳng thế tối thiểu A_min (Eq.37) = {fmt(o.A_min_mm2)} mm²
+              </text>
+              <text x={0} y={42} fontSize={8.2} fill="#475569">
+                Đường kính cọc D = {String(inputs.nearshore_D_pile_m ?? 1.8)} m · Lồng thép = {String(inputs.nearshore_D_rebar_m ?? 1.6)} m
+              </text>
             </g>
           </g>
-        );
-      })}
-    </svg>
+        </svg>
+      )}
+
+      {/* VIEW 3: OFFSHORE MONOPILE / JACKET + GACP ANODES + TRANSITION PIECE */}
+      {view === "offshore" && (
+        <svg viewBox="0 0 880 365" className="w-full h-auto bg-white">
+          <rect x={0} y={0} width={880} height={34} fill="#1e3a8a" />
+          <text x={14} y={21} fontSize={11} fontWeight="bold" fill="#dbeafe">
+            WB08.4 — MẶT CẮT TIẾP ĐỊA TUABIN NGOÀI KHƠI ({offType === "jacket" ? `JACKET ${offNLegs} CHÂN` : "MONOPILE ĐƠN CỌC"} — DNV-RP-B401 &amp; IEC 61400-24)
+          </text>
+          <StatusBadge x={822} y={9} status={offR <= 4.0 && offGacp ? "PASS" : "FAIL"} />
+
+          {/* Left Cross-Section Diagram */}
+          <g transform="translate(14, 44)">
+            <rect x={0} y={0} width={474} height={310} rx={8} fill="#eff6ff" stroke="#1d4ed8" strokeWidth={1.2} />
+            <text x={12} y={18} fontSize={9.5} fontWeight="bold" fill="#1e3a8a">
+              KẾT CẤU MÓNG THÉP NGOÀI KHƠI + ANODE HY SINH GACP + SÀN TP
+            </text>
+
+            {/* Seawater Band */}
+            <rect x={14} y={108} width={446} height={116} fill="#93c5fd" fillOpacity={0.55} />
+            <path d="M 14 108 Q 38 103 62 108 T 110 108 T 158 108 T 206 108 T 254 108 T 302 108 T 350 108 T 398 108 T 460 108" fill="none" stroke="#1d4ed8" strokeWidth={2.2} />
+            <text x={22} y={124} fontSize={8.5} fontWeight="bold" fill="#1e40af" fontFamily="monospace">
+              Nước biển: h_0 = {offHWater} m
+            </text>
+            <text x={22} y={137} fontSize={8} fill="#1e3a8a" fontFamily="monospace">
+              ρ_sw = {String(inputs.offshore_rho_sw_ohm_m ?? 0.25)} Ω·m
+            </text>
+            <text x={22} y={150} fontSize={8} fontWeight="bold" fill="#0f766e" fontFamily="monospace">
+              f_bare = {Math.round(offFBare * 100)}% trần
+            </text>
+
+            {/* Seabed Band */}
+            <rect x={14} y={224} width={446} height={76} fill="#cbb89d" stroke="#78350f" strokeWidth={1.2} />
+            <text x={22} y={240} fontSize={8.5} fontWeight="bold" fill="#78350f" fontFamily="monospace">
+              Đáy biển: ρ_sb = {String(inputs.offshore_rho_sb_ohm_m ?? 10)} Ω·m
+            </text>
+            <text x={22} y={253} fontSize={8} fill="#78350f" fontFamily="monospace">
+              Ngàm sâu L_emb = {offLEmb} m
+            </text>
+
+            {/* WTG Tower + Yellow Transition Piece */}
+            <polygon points="222,26 250,26 256,66 216,66" fill="#f1f5f9" stroke="#334155" strokeWidth={1.6} />
+            {/* Yellow TP Platform */}
+            <rect x={198} y={66} width={76} height={42} rx={2} fill="#facc15" stroke="#a16207" strokeWidth={2} />
+            <text x={236} y={84} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#713f12" fontFamily="monospace">SÀN TP</text>
+            <text x={236} y={98} textAnchor="middle" fontSize={7.5} fontWeight="bold" fill="#713f12" fontFamily="monospace">Đẳng thế</text>
+
+            {/* J-Tube & Submarine Cable exiting TP */}
+            <path d="M 274 88 L 296 88 L 296 226 Q 296 244 332 244 L 444 244" fill="none" stroke="#0f172a" strokeWidth={3} strokeDasharray="5 2" />
+            <text x={378} y={238} textAnchor="middle" fontSize={8} fontWeight="bold" fill="#0f172a" fontFamily="monospace">Cáp ngầm biển + PE</text>
+
+            {/* Monopile vs Jacket Geometry */}
+            {offType === "jacket" ? (
+              <g>
+                {/* Braced Jacket Steel Legs */}
+                <line x1={206} y1={108} x2={166} y2={288} stroke="#334155" strokeWidth={7} />
+                <line x1={266} y1={108} x2={306} y2={288} stroke="#334155" strokeWidth={7} />
+                <line x1={226} y1={108} x2={208} y2={284} stroke="#475569" strokeWidth={4.5} />
+                <line x1={246} y1={108} x2={264} y2={284} stroke="#475569" strokeWidth={4.5} />
+                {/* X-Braces */}
+                <line x1={196} y1={146} x2={284} y2={188} stroke="#334155" strokeWidth={3} />
+                <line x1={276} y1={146} x2={188} y2={188} stroke="#334155" strokeWidth={3} />
+                <line x1={182} y1={188} x2={292} y2={224} stroke="#334155" strokeWidth={3} />
+                <line x1={290} y1={188} x2={180} y2={224} stroke="#334155" strokeWidth={3} />
+                {/* GACP Sacrificial Anodes on Jacket Legs */}
+                <rect x={182} y={156} width={8} height={18} rx={2} fill="#22d3ee" stroke="#0e7490" strokeWidth={1.2} />
+                <rect x={282} y={156} width={8} height={18} rx={2} fill="#22d3ee" stroke="#0e7490" strokeWidth={1.2} />
+              </g>
+            ) : (
+              <g>
+                {/* Monopile Steel Cylinder */}
+                <rect x={208} y={108} width={56} height={180} fill="#475569" stroke="#0f172a" strokeWidth={2} />
+                {/* Coating breakdown exposed steel window */}
+                <rect x={212} y={142} width={48} height={Math.max(12, Math.min(72, offFBare * 72))} fill="#94a3b8" stroke="#e2e8f0" strokeWidth={1} strokeDasharray="3 2" />
+                <text x={236} y={176} textAnchor="middle" fontSize={8} fontWeight="bold" fill="#ffffff" fontFamily="monospace">
+                  D={offD}m
+                </text>
+                {/* GACP Sacrificial Anodes mounted on Monopile */}
+                <rect x={198} y={148} width={9} height={24} rx={2} fill="#22d3ee" stroke="#0e7490" strokeWidth={1.3} />
+                <rect x={265} y={148} width={9} height={24} rx={2} fill="#22d3ee" stroke="#0e7490" strokeWidth={1.3} />
+              </g>
+            )}
+
+            {/* GACP Anode Callout */}
+            <rect x={312} y={136} width={142} height={36} rx={5} fill="#ecfeff" stroke="#0891b2" strokeWidth={1.2} />
+            <text x={320} y={150} fontSize={8} fontWeight="bold" fill="#0e7490" fontFamily="monospace">Anode GACP (Al-Zn-In)</text>
+            <text x={320} y={164} fontSize={7.8} fill="#155e75" fontFamily="monospace">
+              {offGacp ? "Phối hợp ĐẠT (DNV)" : "⚠ CHƯA PHỐI HỢP!"}
+            </text>
+
+            {/* CTV / Diver Safety Marker */}
+            <rect x={316} y={70} width={138} height={30} rx={5} fill="#ffffff" stroke="#2563eb" strokeWidth={1.2} />
+            <text x={324} y={83} fontSize={8} fontWeight="bold" fill="#1e3a8a" fontFamily="monospace">Tàu CTV / Thợ lặn</text>
+            <text x={324} y={94} fontSize={8} fontWeight="bold" fill={offGpr <= 500 ? "#15803d" : "#b91c1c"} fontFamily="monospace">
+              GPR_sea = {fmt(offshore.GPR_sea_V)} V
+            </text>
+          </g>
+
+          {/* Right Results Cards */}
+          <g transform="translate(500, 44)">
+            {/* Card 1: Seawater // Seabed Resistance */}
+            <rect x={0} y={0} width={366} height={102} rx={8} fill={offR <= 4.0 ? "#f0fdf4" : "#fef2f2"} stroke={offR <= 4.0 ? "#16a34a" : "#dc2626"} strokeWidth={1.4} />
+            <text x={12} y={18} fontSize={9.5} fontWeight="bold" fill="#0f172a">
+              1. ĐIỆN TRỞ NỐI ĐẤT NGOÀI KHƠI (R_sw ∥ R_sb)
+            </text>
+            <StatusBadge x={312} y={6} status={offR <= 4.0 ? "PASS" : "FAIL"} />
+            <g transform="translate(12, 36)" fontFamily="monospace" fontSize={9} fill="#0f172a">
+              <text x={0} y={6}>R_sw (nước biển) = {fmt(offshore.R_sw_ohm, "N/A")} Ω</text>
+              <text x={0} y={24}>R_sb (đáy biển) = {fmt(offshore.R_sb_ohm)} Ω</text>
+              <text x={200} y={24}>k_mut = {String(inputs.offshore_k_mut ?? 1.1)}</text>
+              <text x={0} y={48} fontSize={11} fontWeight="bold" fill={offR <= 4.0 ? "#15803d" : "#b91c1c"}>
+                R_offshore = {fmt(offshore.R_offshore_ohm)} Ω (≤ 4.0 Ω)
+              </text>
+            </g>
+
+            {/* Card 2: Sea Surface GPR & Transition Piece Bonding */}
+            <rect x={0} y={112} width={366} height={92} rx={8} fill="#eff6ff" stroke="#2563eb" strokeWidth={1.2} />
+            <text x={12} y={130} fontSize={9.5} fontWeight="bold" fill="#1e3a8a">
+              2. AN TOÀN TÀU CTV / THỢ LẶN &amp; SÀN TP
+            </text>
+            <StatusBadge x={312} y={118} status={offGpr <= 500 ? "PASS" : "WARN"} />
+            <g transform="translate(12, 148)" fontFamily="monospace" fontSize={9} fill="#0f172a">
+              <text x={0} y={6} fontWeight="bold" fill={offGpr <= 500 ? "#15803d" : "#b45309"}>
+                GPR bề mặt biển = {fmt(offshore.GPR_sea_V)} V (≤ 500 V)
+              </text>
+              <text x={0} y={24}>Dòng sự cố tản đất I_G = {fmt(o.I_G_A)} A</text>
+              <text x={0} y={42} fontWeight="bold" fill="#1d4ed8">
+                Cỡ dây đẳng thế sàn TP A_min = {fmt(offshore.A_min_bonding_mm2)} mm²
+              </text>
+            </g>
+
+            {/* Card 3: Coating & GACP Coordination */}
+            <rect x={0} y={214} width={366} height={96} rx={8} fill={offGacp ? "#f8fafc" : "#fef2f2"} stroke={offGacp ? "#0891b2" : "#dc2626"} strokeWidth={1.4} />
+            <text x={12} y={232} fontSize={9.5} fontWeight="bold" fill={offGacp ? "#0e7490" : "#991b1b"}>
+              3. HỆ SỐ SƠN PHỦ &amp; PHỐI HỢP ANODE GACP
+            </text>
+            <StatusBadge x={312} y={220} status={offGacp ? "PASS" : "FAIL"} />
+            <g transform="translate(12, 252)" fontFamily="monospace" fontSize={9} fill="#0f172a">
+              <text x={0} y={6}>Loại móng: {offType === "jacket" ? `Jacket (${offNLegs} chân · η=${String(inputs.offshore_eta_leg ?? 0.75)})` : `Monopile (D=${offD} m)`}</text>
+              <text x={0} y={24}>Tỷ lệ thép trần f_bare = {fmt(offshore.f_bare)} ({Math.round(offFBare * 100)}%)</text>
+              <text x={0} y={42} fontWeight="bold" fill={offGacp ? "#0f766e" : "#b91c1c"}>
+                GACP (DNV-RP-B401): {offGacp ? "TƯƠNG THÍCH TỐT" : "KHÔNG ĐẠT — KIỂM TRA!"}
+              </text>
+            </g>
+          </g>
+        </svg>
+      )}
+
+      {/* VIEW 4: MULTI-SITE OVERVIEW (TB1..TBn & TBA) */}
+      {view === "multisite" && (
+        <svg viewBox={`0 0 ${msSvgW} ${msSvgH}`} className="w-full h-auto bg-white">
+          <rect x={0} y={0} width={msSvgW} height={34} fill="#78350f" />
+          <text x={14} y={21} fontSize={11} fontWeight="bold" fill="#fef3c7">
+            WB08.5 — TỔNG HỢP TIẾP ĐỊA WTG &amp; TBA + ĐỊA CHẤT 2 LỚP ({sites.length} VỊ TRÍ — IEEE 80)
+          </text>
+          <StatusBadge x={msSvgW - 58} y={9} status={result.overall_status} />
+
+          <line x1={gap} y1={50} x2={msSvgW - gap} y2={50} stroke="#15803d" strokeWidth={2.5} strokeDasharray="6 3" />
+          <text x={msSvgW / 2} y={46} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill="#166534" fontFamily="monospace">
+            DÂY TIẾP ĐỊA LIÊN KẾT MẠNG THU GOM (PE / VỎ CÁP)
+          </text>
+
+          {sites.map((st, idx) => {
+            const c = idx % cols;
+            const r = Math.floor(idx / cols);
+            const x = gap + c * (cardW + gap);
+            const y = 66 + r * (cardH + gap);
+            const siteStatus = String(st.status || "PASS");
+            const sc = statusColor(siteStatus);
+            const dm = String(st.design_mode ?? "");
+            const modeTag =
+              dm === "substation_grid" || dm === "substation_ieee80"
+                ? "TBA"
+                : dm === "nearshore_high_pile"
+                ? "Bãi triều"
+                : dm === "offshore_monopile_jacket"
+                ? "Ngoài khơi"
+                : "Trên bờ";
+
+            return (
+              <g key={idx} transform={`translate(${x}, ${y})`}>
+                {r === 0 && <line x1={cardW / 2} y1={-16} x2={cardW / 2} y2={0} stroke="#15803d" strokeWidth={2} />}
+                <rect x={0} y={0} width={cardW} height={cardH} rx={8} fill={sc.fill} fillOpacity={0.3} stroke={sc.stroke} strokeWidth={1.8} />
+                <text x={10} y={18} fontSize={10.5} fontWeight="bold" fill="#0f172a" fontFamily="monospace">
+                  {String(st.site_id || `TB${idx + 1}`)} ({modeTag})
+                </text>
+                <StatusBadge x={cardW - 52} y={6} status={siteStatus} />
+
+                <g transform="translate(12, 28)">
+                  <rect x={0} y={0} width={72} height={52} fill="#ffffff" stroke="#b45309" strokeWidth={1.4} />
+                  {[18, 36, 54].map((gx) => <line key={gx} x1={gx} y1={0} x2={gx} y2={52} stroke="#d97706" strokeWidth={0.9} />)}
+                  {[17, 34].map((gy) => <line key={gy} x1={0} y1={gy} x2={72} y2={gy} stroke="#d97706" strokeWidth={0.9} />)}
+                  <circle cx={0} cy={0} r={2.5} fill="#0f172a" />
+                  <circle cx={72} cy={0} r={2.5} fill="#0f172a" />
+                  <circle cx={0} cy={52} r={2.5} fill="#0f172a" />
+                  <circle cx={72} cy={52} r={2.5} fill="#0f172a" />
+                  <rect x={0} y={60} width={72} height={22} fill="#fef3c7" stroke="#d97706" strokeWidth={0.9} />
+                  <text x={36} y={74} textAnchor="middle" fontSize={7.8} fontWeight="bold" fill="#92400e" fontFamily="monospace">ρ1={String(st.rho_1_ohm_m)}</text>
+                  <rect x={0} y={82} width={72} height={24} fill="#fde68a" stroke="#b45309" strokeWidth={0.9} />
+                  <text x={36} y={97} textAnchor="middle" fontSize={7.8} fontWeight="bold" fill="#78350f" fontFamily="monospace">ρ2={String(st.rho_2_ohm_m)}</text>
+                  <line x1={62} y1={52} x2={62} y2={106} stroke="#2563eb" strokeWidth={2.5} />
+                </g>
+
+                <g transform="translate(94, 34)" fontFamily="monospace" fontSize={9}>
+                  <text x={0} y={10} fontWeight="bold" fill="#0f172a">R_g = {String(st.R_total_ohm)} Ω</text>
+                  <text x={0} y={28} fontWeight="bold" fill={Number(st.E_m_V) > Number(st.U_tx_V) ? "#b91c1c" : "#15803d"}>
+                    Em = {String(st.E_m_V)} V
+                  </text>
+                  <text x={0} y={40} fill="#64748b">U_tx ≤ {String(st.U_tx_V)} V</text>
+                  <text x={0} y={58} fontWeight="bold" fill={Number(st.E_s_V) > Number(st.U_b_V) ? "#b91c1c" : "#15803d"}>
+                    Es = {String(st.E_s_V)} V
+                  </text>
+                  <text x={0} y={70} fill="#64748b">U_b ≤ {String(st.U_b_V)} V</text>
+                  <text x={0} y={92} fontSize={8} fill="#1d4ed8">IEEE 80 / DNV-RP-B401</text>
+                  <text x={0} y={106} fontSize={8} fill="#475569">Đất 2 lớp (Ω·m)</text>
+                </g>
+              </g>
+            );
+          })}
+        </svg>
+      )}
+    </div>
   );
 }
 
@@ -1269,7 +1846,7 @@ export default function SingleLineDiagramSvg({ wbId, inputs, result, compact = f
         ) : wbId === "WB07" ? (
           <SldWB07 inputs={inputs} result={result} />
         ) : wbId === "WB08" ? (
-          <SldWB08 result={result} />
+          <SldWB08 inputs={inputs} result={result} />
         ) : wbId === "WB09" ? (
           <SldWB09 inputs={inputs} result={result} />
         ) : (

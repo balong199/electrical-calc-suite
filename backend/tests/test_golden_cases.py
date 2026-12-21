@@ -283,3 +283,40 @@ def test_custom_cable_catalog_crud_and_wb03_to_wb07_tabs():
     r_del = client.delete(f"/api/v1/catalog/cables/{cid}")
     assert r_del.status_code == 200
     assert not any(c["id"] == cid for c in r_del.json()["catalog"]["cables"])
+
+
+def test_wb08_v31_onshore_nearshore_offshore_and_5_sheets():
+    # 1. Onshore Ring + Square Grid with Schwarz Mutual Resistance Rm & edge case N_rods=0
+    r_on = calculate_m08(M08Input(design_mode="onshore_ring_square_grid", include_foundation_ring=True, r_ring_m=9.0, n_rods=12))
+    assert r_on.outputs["R_m_schwarz_ohm"] > 0.0
+    assert r_on.outputs["A_min_mm2"] > 0.0
+    r_zero_rods = calculate_m08(M08Input(design_mode="onshore_ring_square_grid", n_rods=0, n_deep_wells=0))
+    assert r_zero_rods.outputs["R_onshore_ohm"] > 0.0
+
+    # 2. Nearshore Low Tide (h=0) vs High Tide (h=4m) + Galvanic Red Alert for Bare Copper
+    r_ns = calculate_m08(M08Input(design_mode="nearshore_high_pile", nearshore_pile_type="rc_concrete", nearshore_h_tide_max_m=4.0, nearshore_material="galvanized_steel"))
+    ns = r_ns.outputs["nearshore"]
+    assert ns["R_low_tide_ohm"] > ns["R_high_tide_ohm"] > 0.0
+    assert ns["galvanic_alert"] is False
+
+    r_ns_cu = calculate_m08(M08Input(design_mode="nearshore_high_pile", nearshore_material="bare_copper"))
+    assert r_ns_cu.outputs["nearshore"]["galvanic_alert"] is True
+    assert r_ns_cu.overall_status == "FAIL"
+    assert any("GALVANIC" in w.upper() or "ĐỒNG TRẦN" in w.upper() for w in r_ns_cu.warnings)
+
+    # 3. Offshore Monopile vs Jacket with f_bare=0.1 & edge case h_water=0
+    r_mp = calculate_m08(M08Input(design_mode="offshore_monopile_jacket", offshore_type="monopile", offshore_h_water_m=25.0, offshore_f_bare=0.1))
+    r_jk = calculate_m08(M08Input(design_mode="offshore_monopile_jacket", offshore_type="jacket", offshore_n_legs=4, offshore_h_water_m=25.0, offshore_f_bare=0.15))
+    assert 0.0 < r_mp.outputs["offshore"]["R_offshore_ohm"] < 1.0
+    assert 0.0 < r_jk.outputs["offshore"]["R_offshore_ohm"] < r_mp.outputs["offshore"]["R_offshore_ohm"]
+    r_off_dry = calculate_m08(M08Input(design_mode="offshore_monopile_jacket", offshore_h_water_m=0.0, offshore_f_bare=0.1))
+    assert r_off_dry.outputs["offshore"]["R_offshore_ohm"] > 0.0
+
+    # 4. API 5-Tab Excel Sheet check + Sweep 6 charts
+    d = client.get("/api/v1/defaults/WB08").json()["defaults"]
+    res_api = client.post("/api/v1/calc/WB08", json=d).json()
+    sheet_names = [s["name"] for s in res_api["sheets"]]
+    for expected in ["1_Do_Wenner_2Lop", "2_Onshore_Vong_LuoiVuong", "3_Nearshore_BaiTrieu", "4_Offshore_Monopile_Jacket", "5_TBA_va_TongHop"]:
+        assert expected in sheet_names, f"Missing sheet {expected} in {sheet_names}"
+    sw = client.post("/api/v1/sweep/WB08", json={"base_inputs": d, "param_x": "t_s_s", "x_min": 0.2, "x_max": 1.2, "steps": 11}).json()
+    assert len(sw.get("extra_charts", [])) >= 5

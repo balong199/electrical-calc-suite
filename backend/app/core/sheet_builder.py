@@ -361,27 +361,110 @@ def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcR
         ]
 
     elif mod_id == "M08":
-        s_tb = [
-            _group_row(1, "THÔNG SỐ ĐỊA CHẤT 2 LỚP, LỚP ĐÁ DĂM, LƯỚI MÓNG & GIẾNG KHOAN SÂU (TÙY CHỈNH TOÀN BỘ)", 6),
-            ExcelRowModel(row_id="m08_1", row_num=2, cells=[_cell_lbl("A2", "ρ1"), _cell_lbl("B2", "Điện trở suất đất lớp trên ρ1"), _cell_in("C2", inputs.get("rho_1_ohm_m"), "rho_1_ohm_m", "Ω·m"), _cell_lbl("D2", "Ω·m"), _cell_lbl("E2", f"ρ_eff = {o['rho_eff_ohm_m']} Ω·m"), _cell_st("F2", "PASS")]),
-            ExcelRowModel(row_id="m08_1b", row_num=3, cells=[_cell_lbl("A3", "ρ2"), _cell_lbl("B3", "Điện trở suất đất lớp sâu ρ2"), _cell_in("C3", inputs.get("rho_2_ohm_m"), "rho_2_ohm_m", "Ω·m"), _cell_lbl("D3", "Ω·m"), _cell_lbl("E3", f"Chiều dày H1 = {inputs.get('h_layer1_m')} m"), _cell_st("F3", "PASS")]),
-            ExcelRowModel(row_id="m08_1c", row_num=4, cells=[_cell_lbl("A4", "H1"), _cell_lbl("B4", "Chiều dày lớp đất trên H1"), _cell_in("C4", inputs.get("h_layer1_m"), "h_layer1_m", "m"), _cell_lbl("D4", "m"), _cell_lbl("E4", "Mô hình 2 lớp IEEE 80"), _cell_st("F4", "PASS")]),
-            ExcelRowModel(row_id="m08_1d", row_num=5, cells=[_cell_lbl("A5", "ρ_s"), _cell_lbl("B5", "Điện trở suất lớp đá dăm bề mặt"), _cell_in("C5", inputs.get("rho_s_surface_ohm_m"), "rho_s_surface_ohm_m", "Ω·m"), _cell_lbl("D5", "Ω·m"), _cell_lbl("E5", f"Bề dày h_s = {inputs.get('h_s_surface_m')} m"), _cell_st("F5", "PASS")]),
-            ExcelRowModel(row_id="m08_2a", row_num=6, cells=[_cell_lbl("A6", "Lx / Ly"), _cell_lbl("B6", "Chiều dài lưới tiếp địa Lx"), _cell_in("C6", inputs.get("L_x_m"), "L_x_m", "m"), _cell_lbl("D6", "m"), _cell_lbl("E6", f"Ly = {inputs.get('L_y_m')} m"), _cell_st("F6", "PASS")]),
-            ExcelRowModel(row_id="m08_2b", row_num=7, cells=[_cell_lbl("A7", "Ly"), _cell_lbl("B7", "Chiều rộng lưới tiếp địa Ly"), _cell_in("C7", inputs.get("L_y_m"), "L_y_m", "m"), _cell_lbl("D7", "m"), _cell_lbl("E7", f"Diện tích A = {round(float(inputs.get('L_x_m', 22))*float(inputs.get('L_y_m', 22)), 1)} m²"), _cell_st("F7", "PASS")]),
-            ExcelRowModel(row_id="m08_2", row_num=8, cells=[_cell_lbl("A8", "D"), _cell_lbl("B8", "Bước ô lưới tiếp địa"), _cell_in("C8", inputs.get("D_spacing_m"), "D_spacing_m", "m"), _cell_lbl("D8", "m"), _cell_lbl("E8", f"Độ sâu chôn h = {inputs.get('h_burial_m')} m"), _cell_st("F8", "PASS")]),
-            ExcelRowModel(row_id="m08_2c", row_num=9, cells=[_cell_lbl("A9", "n_cọc"), _cell_lbl("B9", "Số cọc tiếp địa thường"), _cell_in("C9", inputs.get("n_rods"), "n_rods", "cọc"), _cell_lbl("D9", "cọc"), _cell_lbl("E9", f"L_cọc = {inputs.get('L_rod_m')} m"), _cell_st("F9", "PASS")]),
-            ExcelRowModel(row_id="m08_3", row_num=10, cells=[_cell_lbl("A10", "I_f"), _cell_lbl("B10", "Dòng ngắn mạch chạm đất I_fault"), _cell_in("C10", inputs.get("I_fault_kA"), "I_fault_kA", "kA"), _cell_lbl("D10", "kA"), _cell_lbl("E10", f"Hệ số phân dòng S_f = {inputs.get('S_f')}"), _cell_st("F10", "PASS")]),
-            ExcelRowModel(row_id="m08_3b", row_num=11, cells=[_cell_lbl("A11", "t_s"), _cell_lbl("B11", "Thời gian cắt sự cố ngắn mạch"), _cell_in("C11", inputs.get("t_s_s"), "t_s_s", "s"), _cell_lbl("D11", "s"), _cell_lbl("E11", "IEEE 80-2013"), _cell_st("F11", "PASS")]),
-            ExcelRowModel(row_id="m08_4", row_num=12, cells=[_cell_lbl("A12", "Giếng sâu"), _cell_lbl("B12", "Số giếng khoan sâu bổ sung"), _cell_in("C12", inputs.get("n_deep_wells"), "n_deep_wells", "giếng"), _cell_lbl("D12", "giếng"), _cell_lbl("E12", f"L={inputs.get('L_well_m')}m (Giảm {o['well_bug_reduction_pct']}% lỗi ngoặc)"), _cell_st("F12", "PASS")]),
-            _group_row(13, "KẾT QUẢ KIỂM TRA ĐỒNG THỜI OEM ≤ 10Ω / < 4Ω / IEEE 80-2013", 6),
-            ExcelRowModel(row_id="m08_r", row_num=14, is_total=True, cells=[_cell_lbl("A14", "R_g"), _cell_lbl("B14", "Điện trở nối đất tổng hợp"), _cell_fx("C14", o["R_total_ohm"], "Ω", ft[1].latex, ft[1].substituted, "IEC 61400-24"), _cell_lbl("D14", "Ω"), _cell_lbl("E14", f"k2={o['k2_schwarz']} (dấu -0.15)"), _cell_st("F14", res.checks[0].status)]),
-            ExcelRowModel(row_id="m08_em", row_num=15, is_total=True, cells=[_cell_lbl("A15", "Em / U_tx"), _cell_lbl("B15", "Điện áp tiếp xúc Em vs Cho phép"), _cell_fx("C15", o["E_m_V"], "V", ft[2].latex, ft[2].substituted, "IEEE 80-2013"), _cell_lbl("D15", "V"), _cell_lbl("E15", f"Giới hạn U_tx = {o['U_tx_V']} V"), _cell_st("F15", res.checks[-2].status)]),
-            ExcelRowModel(row_id="m08_es", row_num=16, cells=[_cell_lbl("A16", "Es / U_b"), _cell_lbl("B16", "Điện áp bước Es vs Cho phép"), _cell_fx("C16", o["E_s_V"], "V", ft[0].latex, ft[0].substituted, "IEEE 80-2013"), _cell_lbl("D16", "V"), _cell_lbl("E16", f"Giới hạn U_b = {o['U_b_V']} V"), _cell_st("F16", res.checks[-1].status)]),
+        wen = o["wenner"]
+        ns = o["nearshore"]
+        off = o["offshore"]
+        mode_opts = [
+            {"value": "onshore_ring_square_grid", "label": "Tuabin Trên bờ (Vòng móng + Lưới vuông)"},
+            {"value": "nearshore_high_pile", "label": "Tuabin Gần bờ / Bãi triều (Đài cọc cao)"},
+            {"value": "offshore_monopile_jacket", "label": "Tuabin Ngoài khơi (Monopile / Jacket)"},
+            {"value": "substation_ieee80", "label": "Trạm biến áp TBA (IEEE Std 80-2013)"},
         ]
-        multi_rows: List[ExcelRowModel] = [_group_row(1, "TỔNG HỢP TIẾP ĐỊA TẤT CẢ TUABIN (TB1..TBn) & TRẠM BIẾN ÁP (TBA)", 6)]
+        # Sheet 1: 1_Do_Wenner_2Lop
+        s_wenner: List[ExcelRowModel] = [
+            _group_row(1, "SHEET 1: PHÂN TÍCH ĐO WENNER 4 CỌC & MÔ HÌNH ĐẤT 2 LỚP (IEEE STD 81)", 6),
+            ExcelRowModel(row_id="m08_w0", row_num=2, cells=[_cell_lbl("A2", "Chế độ"), _cell_lbl("B2", "Môi trường thiết kế đang đánh giá chính"), _cell_in("C2", inputs.get("design_mode"), "design_mode", "", "select", mode_opts), _cell_lbl("D2", "-"), _cell_lbl("E2", "Đổi chế độ → KPI & kết luận đổi theo"), _cell_st("F2", res.overall_status)]),
+            ExcelRowModel(row_id="m08_w1", row_num=3, cells=[_cell_lbl("A3", "ρ1"), _cell_lbl("B3", "Điện trở suất đất lớp mặt ρ1 (sửa trực tiếp)"), _cell_in("C3", inputs.get("rho_1_ohm_m"), "rho_1_ohm_m", "Ω·m"), _cell_lbl("D3", "Ω·m"), _cell_lbl("E3", f"ρ_eff = {o['rho_eff_ohm_m']} Ω·m"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m08_w2", row_num=4, cells=[_cell_lbl("A4", "ρ2"), _cell_lbl("B4", "Điện trở suất đất lớp sâu ρ2 (sửa trực tiếp)"), _cell_in("C4", inputs.get("rho_2_ohm_m"), "rho_2_ohm_m", "Ω·m"), _cell_lbl("D4", "Ω·m"), _cell_lbl("E4", f"Hệ số phản xạ K = {wen['reflection_K']}"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m08_w3", row_num=5, cells=[_cell_lbl("A5", "H1"), _cell_lbl("B5", "Chiều dày lớp đất trên H1"), _cell_in("C5", inputs.get("h_layer1_m"), "h_layer1_m", "m"), _cell_lbl("D5", "m"), _cell_lbl("E5", f"Sai số khớp RMS = {wen['rms_error_pct']}%"), _cell_st("F5", "PASS" if wen["rms_error_pct"] <= 15.0 else "WARN")]),
+            _group_row(6, "BẢNG ĐỐI CHIẾU WENNER 4 CỌC: ĐO THỰC TẾ vs MÔ HÌNH 2 LỚP SUNDE", 6),
+        ]
+        for idx, sp in enumerate(wen.get("spacings_m", [])):
+            rn = 7 + idx
+            meas_v = wen["measured_ohm_m"][idx]
+            mod_v = wen["model_ohm_m"][idx]
+            err_p = round(abs(mod_v - meas_v) / max(1.0, meas_v) * 100.0, 1)
+            s_wenner.append(ExcelRowModel(row_id=f"m08_wpt_{idx}", row_num=rn, cells=[
+                _cell_lbl(f"A{rn}", f"a = {sp} m"),
+                _cell_lbl(f"B{rn}", f"Khoảng cách cọc đo Wenner {sp} m"),
+                _cell_fx(f"C{rn}", meas_v, "Ω·m"),
+                _cell_fx(f"D{rn}", mod_v, "Ω·m"),
+                _cell_lbl(f"E{rn}", f"Sai lệch {err_p}%"),
+                _cell_st(f"F{rn}", "PASS" if err_p <= 15.0 else "WARN"),
+            ]))
+
+        # Sheet 2: 2_Onshore_Vong_LuoiVuong
+        on_r_ok = "PASS" if o["R_onshore_ohm"] <= 10.0 else "FAIL"
+        on_em_ok = "PASS" if o["E_m_V"] <= o["U_tx_V"] else "FAIL"
+        on_es_ok = "PASS" if o["E_s_V"] <= o["U_b_V"] else "FAIL"
+        s_onshore = [
+            _group_row(1, "SHEET 2: TUABIN TRÊN BỜ — VÒNG MÓNG + LƯỚI VUÔNG CÓ TƯƠNG HỖ Rm (SCHWARZ EQ. 53 & IEEE 80)", 6),
+            ExcelRowModel(row_id="m08_o1", row_num=2, cells=[_cell_lbl("A2", "r_vòng"), _cell_lbl("B2", "Bán kính vòng tiếp địa móng tuabin (IEC 61400-24)"), _cell_in("C2", inputs.get("r_ring_m"), "r_ring_m", "m"), _cell_lbl("D2", "m"), _cell_lbl("E2", f"L_vòng = {o['L_ring_m']} m"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m08_o2", row_num=3, cells=[_cell_lbl("A3", "Lx"), _cell_lbl("B3", "Chiều dài lưới tiếp địa vuông Lx"), _cell_in("C3", inputs.get("L_x_m"), "L_x_m", "m"), _cell_lbl("D3", "m"), _cell_lbl("E3", f"L_lưới = {o['L_grid_m']} m"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m08_o3", row_num=4, cells=[_cell_lbl("A4", "Ly"), _cell_lbl("B4", "Chiều rộng lưới tiếp địa vuông Ly"), _cell_in("C4", inputs.get("L_y_m"), "L_y_m", "m"), _cell_lbl("D4", "m"), _cell_lbl("E4", f"Tổng Lc = {o['L_c_m']} m"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m08_o4", row_num=5, cells=[_cell_lbl("A5", "D"), _cell_lbl("B5", "Bước ô lưới tiếp địa (2–8 m, thu hẹp để giảm Em)"), _cell_in("C5", inputs.get("D_spacing_m"), "D_spacing_m", "m"), _cell_lbl("D5", "m"), _cell_lbl("E5", f"Độ sâu chôn h = {inputs.get('h_depth_m')} m"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m08_o5", row_num=6, cells=[_cell_lbl("A6", "h_chôn"), _cell_lbl("B6", "Độ sâu chôn lưới tiếp địa"), _cell_in("C6", inputs.get("h_depth_m"), "h_depth_m", "m"), _cell_lbl("D6", "m"), _cell_lbl("E6", f"d_dây = {inputs.get('d_cond_m')} m (A_min={o['A_min_mm2']} mm²)"), _cell_st("F6", "PASS")]),
+            ExcelRowModel(row_id="m08_o6", row_num=7, cells=[_cell_lbl("A7", "ρ_đá / h_s"), _cell_lbl("B7", "Điện trở suất lớp đá dăm bề mặt ρ_s"), _cell_in("C7", inputs.get("rho_s_surface_ohm_m"), "rho_s_surface_ohm_m", "Ω·m"), _cell_lbl("D7", "Ω·m"), _cell_lbl("E7", f"Cs = {o['C_s']} (h_s={inputs.get('h_s_surface_m')} m)"), _cell_st("F7", "PASS")]),
+            ExcelRowModel(row_id="m08_o7", row_num=8, cells=[_cell_lbl("A8", "h_s"), _cell_lbl("B8", "Bề dày lớp đá dăm cách điện bề mặt"), _cell_in("C8", inputs.get("h_s_surface_m"), "h_s_surface_m", "m"), _cell_lbl("D8", "m"), _cell_lbl("E8", "0.08–0.15 m nâng mạnh U_tx"), _cell_st("F8", "PASS")]),
+            ExcelRowModel(row_id="m08_o8", row_num=9, cells=[_cell_lbl("A9", "n_cọc"), _cell_lbl("B9", "Số cọc tiếp địa thường bố trí quanh lưới"), _cell_in("C9", inputs.get("n_rods"), "n_rods", "cọc"), _cell_lbl("D9", "cọc"), _cell_lbl("E9", f"L_cọc={inputs.get('L_rod_m')} m | R2={o['R_2_schwarz_ohm']} Ω"), _cell_st("F9", "PASS")]),
+            ExcelRowModel(row_id="m08_o9", row_num=10, cells=[_cell_lbl("A10", "Giếng sâu"), _cell_lbl("B10", "Số giếng khoan sâu bổ sung (xuyên lớp ρ2)"), _cell_in("C10", inputs.get("n_deep_wells"), "n_deep_wells", "giếng"), _cell_lbl("D10", "giếng"), _cell_lbl("E10", f"L={inputs.get('L_well_m')}m (Giảm {o['well_bug_reduction_pct']}% lỗi ngoặc)"), _cell_st("F10", "PASS")]),
+            ExcelRowModel(row_id="m08_o10", row_num=11, cells=[_cell_lbl("A11", "I_f"), _cell_lbl("B11", "Dòng ngắn mạch chạm đất thiết kế I_fault"), _cell_in("C11", inputs.get("I_fault_kA"), "I_fault_kA", "kA"), _cell_lbl("D11", "kA"), _cell_lbl("E11", f"I_G = {o['I_G_A']} A (Sf={inputs.get('S_f')}, Df={inputs.get('D_f')})"), _cell_st("F11", "PASS")]),
+            ExcelRowModel(row_id="m08_o11", row_num=12, cells=[_cell_lbl("A12", "t_s"), _cell_lbl("B12", "Thời gian cắt sự cố ngắn mạch t_s"), _cell_in("C12", inputs.get("t_s_s"), "t_s_s", "s"), _cell_lbl("D12", "s"), _cell_lbl("E12", f"Người {inputs.get('body_weight_kg')} kg (IEEE 80)"), _cell_st("F12", "PASS")]),
+            _group_row(13, "KẾT QUẢ KIỂM TRA ONSHORE (SCHWARZ TƯƠNG HỖ Rm + OEM ≤ 10Ω / < 4Ω / IEEE 80-2013)", 6),
+            ExcelRowModel(row_id="m08_or1", row_num=14, cells=[_cell_lbl("A14", "R1 / Rm"), _cell_lbl("B14", "Điện trở lưới R1 & Điện trở tương hỗ Rm (Eq. 53)"), _cell_fx("C14", f"{o['R_1_schwarz_ohm']} / {o['R_m_schwarz_ohm']}", "Ω", ft[1].latex, ft[1].substituted, "Schwarz Eq. 53"), _cell_lbl("D14", "Ω"), _cell_lbl("E14", f"k2={o['k2_schwarz']} (dấu -0.15) · R_sch={o['R_schwarz_combined_ohm']} Ω"), _cell_st("F14", "PASS")]),
+            ExcelRowModel(row_id="m08_ort", row_num=15, is_total=True, cells=[_cell_lbl("A15", "R_onshore"), _cell_lbl("B15", "Điện trở nối đất tổng hợp Tuabin Trên bờ"), _cell_fx("C15", o["R_onshore_ohm"], "Ω", ft[1].latex, ft[1].substituted, "IEC 61400-24"), _cell_lbl("D15", "Ω"), _cell_lbl("E15", "OEM ≤ 10 Ω | Nội bộ < 4 Ω"), _cell_st("F15", on_r_ok)]),
+            ExcelRowModel(row_id="m08_oem", row_num=16, is_total=True, cells=[_cell_lbl("A16", "Em / U_tx"), _cell_lbl("B16", "Điện áp tiếp xúc Em vs Ngưỡng cho phép U_tx"), _cell_fx("C16", o["E_m_V"], "V", ft[0].latex, ft[0].substituted, "IEEE 80-2013"), _cell_lbl("D16", "V"), _cell_lbl("E16", f"Giới hạn U_tx = {o['U_tx_V']} V"), _cell_st("F16", on_em_ok)]),
+            ExcelRowModel(row_id="m08_oes", row_num=17, cells=[_cell_lbl("A17", "Es / U_b"), _cell_lbl("B17", "Điện áp bước Es vs Ngưỡng cho phép U_b"), _cell_fx("C17", o["E_s_V"], "V"), _cell_lbl("D17", "V"), _cell_lbl("E17", f"Giới hạn U_b = {o['U_b_V']} V"), _cell_st("F17", on_es_ok)]),
+        ]
+
+        # Sheet 3: 3_Nearshore_BaiTrieu
+        ns_low_ok = "PASS" if ns["R_low_tide_ohm"] <= 4.0 else "FAIL"
+        ns_high_ok = "PASS" if ns["R_high_tide_ohm"] <= 4.0 else "FAIL"
+        ns_corr_ok = "FAIL" if ns["galvanic_alert"] else "PASS"
+        s_nearshore = [
+            _group_row(1, "SHEET 3: TUABIN GẦN BỜ / BÃI TRIỀU — ĐÀI CỌC CAO BTCT / CỌC THÉP (TRIỀU KIỆT & TRIỀU CƯỜNG)", 6),
+            ExcelRowModel(row_id="m08_n1", row_num=2, cells=[_cell_lbl("A2", "Loại cọc"), _cell_lbl("B2", "Kết cấu cọc móng bãi triều"), _cell_in("C2", inputs.get("nearshore_pile_type"), "nearshore_pile_type", "", "select", [{"value": "rc_concrete", "label": "Cọc BTCT (có lớp bê tông bảo vệ ρ_conc)"}, {"value": "steel_pipe", "label": "Cọc ống thép (tiếp xúc trực tiếp bùn/nước)"}]), _cell_lbl("D2", "-"), _cell_lbl("E2", "IEC 61400-24 / DNV"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m08_n2", row_num=3, cells=[_cell_lbl("A3", "Vật liệu"), _cell_lbl("B3", "Vật liệu dây/vòng nối tiếp xúc nước mặn"), _cell_in("C3", inputs.get("nearshore_material"), "nearshore_material", "", "select", [{"value": "galvanized_steel", "label": "Thép mạ kẽm nhúng nóng (Khuyến nghị)"}, {"value": "ss316l", "label": "Inox 316L chống ăn mòn biển"}, {"value": "bare_copper", "label": "Đồng trần (CẤM nối chung thép trong nước mặn!)"}]), _cell_lbl("D3", "-"), _cell_lbl("E3", "CẢNH BÁO ĐỎ nếu chọn Đồng trần!" if ns["galvanic_alert"] else "Tương thích chống ăn mòn Galvanic"), _cell_st("F3", ns_corr_ok)]),
+            ExcelRowModel(row_id="m08_n3", row_num=4, cells=[_cell_lbl("A4", "N_p"), _cell_lbl("B4", "Số lượng cọc móng dưới đài cọc cao"), _cell_in("C4", inputs.get("nearshore_n_piles"), "nearshore_n_piles", "cọc"), _cell_lbl("D4", "cọc"), _cell_lbl("E4", f"Hệ số che chắn nhóm η_p = {inputs.get('nearshore_eta_group')}"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m08_n4", row_num=5, cells=[_cell_lbl("A5", "D_p"), _cell_lbl("B5", "Đường kính ngoài cọc móng D_p"), _cell_in("C5", inputs.get("nearshore_D_pile_m"), "nearshore_D_pile_m", "m"), _cell_lbl("D5", "m"), _cell_lbl("E5", f"Lồng thép D_rebar = {inputs.get('nearshore_D_rebar_m')} m"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m08_n5", row_num=6, cells=[_cell_lbl("A6", "L_emb"), _cell_lbl("B6", "Chiều dài cọc ngàm sâu trong bùn sét L_emb"), _cell_in("C6", inputs.get("nearshore_L_emb_m"), "nearshore_L_emb_m", "m"), _cell_lbl("D6", "m"), _cell_lbl("E6", "25–50 m đặc thù bãi triều VN"), _cell_st("F6", "PASS")]),
+            ExcelRowModel(row_id="m08_n6", row_num=7, cells=[_cell_lbl("A7", "ρ_bùn"), _cell_lbl("B7", "Điện trở suất bùn sét đáy bãi triều"), _cell_in("C7", inputs.get("nearshore_rho_mud_ohm_m"), "nearshore_rho_mud_ohm_m", "Ω·m"), _cell_lbl("D7", "Ω·m"), _cell_lbl("E7", f"ρ_bê tông = {inputs.get('nearshore_rho_conc_ohm_m')} Ω·m"), _cell_st("F7", "PASS")]),
+            ExcelRowModel(row_id="m08_n7", row_num=8, cells=[_cell_lbl("A8", "ρ_nước"), _cell_lbl("B8", "Điện trở suất nước biển/nước lợ"), _cell_in("C8", inputs.get("nearshore_rho_sw_ohm_m"), "nearshore_rho_sw_ohm_m", "Ω·m"), _cell_lbl("D8", "Ω·m"), _cell_lbl("E8", "0.25–1.5 Ω·m"), _cell_st("F8", "PASS")]),
+            ExcelRowModel(row_id="m08_n8", row_num=9, cells=[_cell_lbl("A9", "h_triều"), _cell_lbl("B9", "Mực nước Triều cường cực đại h_max"), _cell_in("C9", inputs.get("nearshore_h_tide_max_m"), "nearshore_h_tide_max_m", "m"), _cell_lbl("D9", "m"), _cell_lbl("E9", "So sánh với Triều kiệt h_0 = 0 m"), _cell_st("F9", "PASS")]),
+            ExcelRowModel(row_id="m08_n9", row_num=10, cells=[_cell_lbl("A10", "η_p"), _cell_lbl("B10", "Hệ số sử dụng nhóm cọc (che chắn lẫn nhau)"), _cell_in("C10", inputs.get("nearshore_eta_group"), "nearshore_eta_group", "-"), _cell_lbl("D10", "-"), _cell_lbl("E10", "0.55–0.75"), _cell_st("F10", "PASS")]),
+            _group_row(11, "KẾT QUẢ ĐỒNG THỜI 2 KỊCH BẢN: TRIỀU KIỆT (h0=0m, XẤU NHẤT) & TRIỀU CƯỜNG", 6),
+            ExcelRowModel(row_id="m08_nr1", row_num=12, is_total=True, cells=[_cell_lbl("A12", "R_kiệt"), _cell_lbl("B12", "Điện trở nối đất Triều kiệt (h0 = 0 m — Kịch bản kiểm soát)"), _cell_fx("C12", ns["R_low_tide_ohm"], "Ω", ft[2].latex, ft[2].substituted, "IEC 61400-24"), _cell_lbl("D12", "Ω"), _cell_lbl("E12", f"1 cọc: R_bùn={ns['R_sb_1_ohm']} + R_BT={ns['R_conc_1_ohm']} Ω | GPR={ns['GPR_low_tide_V']} V"), _cell_st("F12", ns_low_ok)]),
+            ExcelRowModel(row_id="m08_nr2", row_num=13, is_total=True, cells=[_cell_lbl("A13", "R_cường"), _cell_lbl("B13", f"Điện trở nối đất Triều cường (h0 = {inputs.get('nearshore_h_tide_max_m')} m)"), _cell_fx("C13", ns["R_high_tide_ohm"], "Ω"), _cell_lbl("D13", "Ω"), _cell_lbl("E13", f"R_nước 1 cọc = {ns['R_sw_1_ohm']} Ω | GPR={ns['GPR_high_tide_V']} V"), _cell_st("F13", ns_high_ok)]),
+            ExcelRowModel(row_id="m08_nr3", row_num=14, cells=[_cell_lbl("A14", "Ăn mòn"), _cell_lbl("B14", "Kiểm tra Ăn mòn Galvanic Đồng–Thép (DNV-RP-B401)"), _cell_fx("C14", "CẤM ĐỒNG TRẦN" if ns["galvanic_alert"] else "AN TOÀN", "-"), _cell_lbl("D14", "-"), _cell_lbl("E14", f"Vật liệu chọn: {ns['material']}"), _cell_st("F14", ns_corr_ok)]),
+        ]
+
+        # Sheet 4: 4_Offshore_Monopile_Jacket
+        off_r_ok = "PASS" if off["R_offshore_ohm"] <= 4.0 else "FAIL"
+        off_gpr_ok = "PASS" if off["GPR_sea_V"] <= 500.0 else "WARN"
+        off_gacp_ok = "PASS" if off["gacp_compatible"] else "FAIL"
+        s_offshore = [
+            _group_row(1, "SHEET 4: TUABIN NGOÀI KHƠI — MONOPILE / JACKET (DNV-RP-B401 & IEC 61400-24)", 6),
+            ExcelRowModel(row_id="m08_f1", row_num=2, cells=[_cell_lbl("A2", "Loại móng"), _cell_lbl("B2", "Kết cấu móng tuabin ngoài khơi"), _cell_in("C2", inputs.get("offshore_type"), "offshore_type", "", "select", [{"value": "monopile", "label": "Móng đơn Monopile (D = 4–10 m)"}, {"value": "jacket", "label": "Móng giàn Jacket (3–4 chân thép)"}]), _cell_lbl("D2", "-"), _cell_lbl("E2", "DNV-RP-B401 / CDEGS"), _cell_st("F2", "PASS")]),
+            ExcelRowModel(row_id="m08_f2", row_num=3, cells=[_cell_lbl("A3", "D"), _cell_lbl("B3", "Đường kính ống Monopile hoặc 1 chân Jacket"), _cell_in("C3", inputs.get("offshore_D_m"), "offshore_D_m", "m"), _cell_lbl("D3", "m"), _cell_lbl("E3", f"Số chân Jacket N_leg = {inputs.get('offshore_n_legs')}"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m08_f3", row_num=4, cells=[_cell_lbl("A4", "N_leg"), _cell_lbl("B4", "Số chân móng Jacket (bỏ qua nếu Monopile)"), _cell_in("C4", inputs.get("offshore_n_legs"), "offshore_n_legs", "chân"), _cell_lbl("D4", "chân"), _cell_lbl("E4", f"Hệ số che chắn η_leg = {inputs.get('offshore_eta_leg')}"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m08_f4", row_num=5, cells=[_cell_lbl("A5", "h_nước"), _cell_lbl("B5", "Chiều sâu mực nước biển h_0"), _cell_in("C5", inputs.get("offshore_h_water_m"), "offshore_h_water_m", "m"), _cell_lbl("D5", "m"), _cell_lbl("E5", f"ρ_biển = {inputs.get('offshore_rho_sw_ohm_m')} Ω·m"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m08_f5", row_num=6, cells=[_cell_lbl("A6", "L_emb"), _cell_lbl("B6", "Chiều dài ngàm trong đáy biển L_emb"), _cell_in("C6", inputs.get("offshore_L_emb_m"), "offshore_L_emb_m", "m"), _cell_lbl("D6", "m"), _cell_lbl("E6", f"ρ_đáy biển = {inputs.get('offshore_rho_sb_ohm_m')} Ω·m"), _cell_st("F6", "PASS")]),
+            ExcelRowModel(row_id="m08_f6", row_num=7, cells=[_cell_lbl("A7", "f_bare"), _cell_lbl("B7", "Hệ số diện tích trần/hư hại sơn phủ (DNV-RP-B401)"), _cell_in("C7", inputs.get("offshore_f_bare"), "offshore_f_bare", "-"), _cell_lbl("D7", "-"), _cell_lbl("E7", "0.15 = sơn epoxy mới; 1.0 = thép trần"), _cell_st("F7", "PASS")]),
+            ExcelRowModel(row_id="m08_f7", row_num=8, cells=[_cell_lbl("A8", "ρ_sw"), _cell_lbl("B8", "Điện trở suất nước biển ρ_0"), _cell_in("C8", inputs.get("offshore_rho_sw_ohm_m"), "offshore_rho_sw_ohm_m", "Ω·m"), _cell_lbl("D8", "Ω·m"), _cell_lbl("E8", "0.20–0.35 Ω·m vùng biển nhiệt đới"), _cell_st("F8", "PASS")]),
+            ExcelRowModel(row_id="m08_f8", row_num=9, cells=[_cell_lbl("A9", "ρ_sb"), _cell_lbl("B9", "Điện trở suất nền đất đáy biển ρ_1"), _cell_in("C9", inputs.get("offshore_rho_sb_ohm_m"), "offshore_rho_sb_ohm_m", "Ω·m"), _cell_lbl("D9", "Ω·m"), _cell_lbl("E9", f"Hệ số tương hỗ k_mut = {inputs.get('offshore_k_mut')}"), _cell_st("F9", "PASS")]),
+            _group_row(10, "KẾT QUẢ TIẾP ĐỊA NGOÀI KHƠI, GPR MẶT BIỂN & DÂY NỐI ĐẲNG THẾ SÀN TRANSITION PIECE", 6),
+            ExcelRowModel(row_id="m08_fr1", row_num=11, cells=[_cell_lbl("A11", "R_sw / R_sb"), _cell_lbl("B11", "Điện trở phần ngâm nước biển R_sw & ngàm đáy R_sb"), _cell_fx("C11", f"{off['R_sw_ohm']} / {off['R_sb_ohm']}", "Ω"), _cell_lbl("D11", "Ω"), _cell_lbl("E11", f"1 chân R_mp = {off['R_mp_leg_ohm']} Ω"), _cell_st("F11", "PASS")]),
+            ExcelRowModel(row_id="m08_fr2", row_num=12, is_total=True, cells=[_cell_lbl("A12", "R_offshore"), _cell_lbl("B12", f"Điện trở nối đất tổng hợp ({off['offshore_type'].upper()})"), _cell_fx("C12", off["R_offshore_ohm"], "Ω", ft[2].latex, ft[2].substituted, "DNV-RP-B401"), _cell_lbl("D12", "Ω"), _cell_lbl("E12", "Yêu cầu ≤ 4.0 Ω (thường 0.01–0.35 Ω)"), _cell_st("F12", off_r_ok)]),
+            ExcelRowModel(row_id="m08_fr3", row_num=13, is_total=True, cells=[_cell_lbl("A13", "GPR_biển"), _cell_lbl("B13", "Điện thế tăng GPR bề mặt biển (An toàn tàu CTV & Thợ lặn)"), _cell_fx("C13", off["GPR_sea_V"], "V"), _cell_lbl("D13", "V"), _cell_lbl("E13", f"Tại I_G = {o['I_G_A']} A (Mục tiêu ≤ 500 V)"), _cell_st("F13", off_gpr_ok)]),
+            ExcelRowModel(row_id="m08_fr4", row_num=14, cells=[_cell_lbl("A14", "A_min TP"), _cell_lbl("B14", "Tiết diện dây nối đẳng thế sàn Transition Piece (Eq. 37)"), _cell_fx("C14", off["A_min_bonding_mm2"], "mm²", ft[0].latex, ft[0].substituted, "IEEE 80 Eq. 37"), _cell_lbl("D14", "mm²"), _cell_lbl("E14", "Tương thích Anode hy sinh GACP: " + ("ĐẠT" if off["gacp_compatible"] else "KHÔNG ĐẠT")), _cell_st("F14", off_gacp_ok)]),
+        ]
+
+        # Sheet 5: 5_TBA_va_TongHop (Substation IEEE 80 + All Sites + All Checks)
+        s_tba_sum: List[ExcelRowModel] = [
+            _group_row(1, "SHEET 5: TIẾP ĐỊA TBA (IEEE 80-2013) & TỔNG HỢP TẤT CẢ VỊ TRÍ TUABIN / TBA", 6),
+        ]
         for idx, st in enumerate(o.get("sites_summary", []), start=2):
-            multi_rows.append(ExcelRowModel(row_id=f"m08_site_{idx}", row_num=idx, cells=[
+            s_tba_sum.append(ExcelRowModel(row_id=f"m08_site_{idx}", row_num=idx, cells=[
                 _cell_lbl(f"A{idx}", st.get("site_id", f"TB{idx-1}")),
                 _cell_fx(f"B{idx}", f"{st['rho_1_ohm_m']} / {st['rho_2_ohm_m']} Ω·m", "Ω·m"),
                 _cell_fx(f"C{idx}", st["R_total_ohm"], "Ω"),
@@ -389,11 +472,17 @@ def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcR
                 _cell_fx(f"E{idx}", f"{st['E_s_V']} / {st['U_b_V']} V", "V"),
                 _cell_st(f"F{idx}", st["status"]),
             ]))
+        r_chk_hdr = len(s_tba_sum) + 1
+        s_tba_sum.append(_group_row(r_chk_hdr, "TỔNG HỢP KIỂM TRA TIÊU CHUẨN CHẾ ĐỘ HIỆN HÀNH (IEC 61400-24 / IEEE 80 / DNV-RP-B401)", 6))
+        s_tba_sum.extend(_checks_sheet_rows(res, start_row=r_chk_hdr + 1))
+
         sheets = [
-            ExcelSheetModel(sheet_id="wb08_tb1", name="WTG & TBA IEEE 80", color="#2563eb", subtitle="Chỉnh trực tiếp ρ1/ρ2/H1/đá dăm/lưới/giếng khoan sâu", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Tiêu chuẩn / Ghi chú", "Đáp ứng"], rows=s_tb),
-            ExcelSheetModel(sheet_id="wb08_sites", name="Nhiều TB / TBA", color="#7c3aed", subtitle="Danh sách tất cả Tuabin & TBA cấu hình tùy chỉnh", columns=["Vị trí (TB / TBA)", "ρ1 / ρ2 đất", "R_g (Ω)", "Em / U_tx (V)", "Es / U_b (V)", "Đáp ứng"], rows=multi_rows),
-            ExcelSheetModel(sheet_id="wb08_sum", name="Tổng hợp Kiểm tra", color="#0891b2", subtitle="Đánh giá đồng thời 3 ngưỡng an toàn", columns=["Mã", "Hạng mục", "Giá trị", "Giới hạn", "% Tải", "Đáp ứng"], rows=_checks_sheet_rows(res)),
-            _make_appendix_sheet("WB08", "PHỤ LỤC TÍNH TOÁN TIẾP ĐỊA MÓNG TUABIN GIÓ & TBA (IEEE STD 80-2013)", "earthing_grid", {"L_x": inputs.get("L_x_m", 22), "L_y": inputs.get("L_y_m", 22), "D": inputs.get("D_spacing_m", 4.4), "n_wells": inputs.get("n_deep_wells", 1), "R_g": o["R_total_ohm"], "E_m": o["E_m_V"], "U_tx": o["U_tx_V"]}, s_tb[1:8], res),
+            ExcelSheetModel(sheet_id="wb08_s1", name="1_Do_Wenner_2Lop", color="#0891b2", subtitle="Đo Wenner 4 cọc & phân tích mô hình đất 2 lớp (ρ1, ρ2, H1 — IEEE Std 81)", columns=["Ký hiệu", "Thông số / Điểm đo", "Giá trị / Đo", "Mô hình / ĐV", "Diễn giải / Sai lệch", "Đáp ứng"], rows=s_wenner),
+            ExcelSheetModel(sheet_id="wb08_s2", name="2_Onshore_Vong_LuoiVuong", color="#2563eb", subtitle="Tuabin Trên bờ: Vòng móng + Lưới vuông (Schwarz tương hỗ Rm) + Cọc/Giếng sâu + Utx/Ub", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Tiêu chuẩn / Ghi chú", "Đáp ứng"], rows=s_onshore),
+            ExcelSheetModel(sheet_id="wb08_s3", name="3_Nearshore_BaiTrieu", color="#d97706", subtitle="Tuabin Gần bờ / Bãi triều: Đài cọc cao BTCT/Thép ở Triều kiệt (h=0) & Triều cường + Chống ăn mòn", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Tiêu chuẩn / Ghi chú", "Đáp ứng"], rows=s_nearshore),
+            ExcelSheetModel(sheet_id="wb08_s4", name="4_Offshore_Monopile_Jacket", color="#0284c7", subtitle="Tuabin Ngoài khơi: Monopile / Jacket (f_bare DNV-RP-B401) + GPR mặt biển + GACP + Dây TP", columns=["Ký hiệu", "Thông số", "Giá trị", "Đơn vị", "Tiêu chuẩn / Ghi chú", "Đáp ứng"], rows=s_offshore),
+            ExcelSheetModel(sheet_id="wb08_s5", name="5_TBA_va_TongHop", color="#7c3aed", subtitle="Tiếp địa TBA (IEEE 80-2013) & Bảng tổng hợp toàn dự án (TB1..TBn, TBA)", columns=["Vị trí / Mã", "ρ1/ρ2 hoặc Hạng mục", "R_g / Tính toán", "Em/U_tx / Giới hạn", "Es/U_b / % Tải", "Đáp ứng"], rows=s_tba_sum),
+            _make_appendix_sheet("WB08", "PHỤ LỤC TÍNH TOÁN TIẾP ĐỊA TUABIN GIÓ (TRÊN BỜ / GẦN BỜ / NGOÀI KHƠI) & TBA", "earthing_grid", {"L_x": inputs.get("L_x_m", 22), "L_y": inputs.get("L_y_m", 22), "D": inputs.get("D_spacing_m", 4.4), "n_wells": inputs.get("n_deep_wells", 1), "R_g": o["R_total_ohm"], "E_m": o["E_m_V"], "U_tx": o["U_tx_V"]}, s_onshore[1:9], res),
         ]
 
     elif mod_id == "M09":

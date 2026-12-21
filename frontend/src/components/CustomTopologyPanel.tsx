@@ -328,9 +328,23 @@ export default function CustomTopologyPanel({ wbId, inputs, onChangeInputs, onCl
     );
   }
 
-  // === WB08: Multi-Turbine & Substation Earthing + Custom 2-Layer Soil Resistivity ===
+  // === WB08: 4-Mode Environment Switcher + Multi-Turbine & Substation Earthing (v3.1) ===
   if (wbId === "WB08") {
     const extraSites = (Array.isArray(inputs.extra_sites) ? inputs.extra_sites : []) as Record<string, unknown>[];
+    const currentMode = String(inputs.design_mode ?? "onshore_ring_square_grid");
+
+    const modeOptions = [
+      { id: "onshore_ring_square_grid", label: "1. Trên bờ (Vòng móng + Lưới vuông)", activeClass: "bg-emerald-700 text-white border-emerald-700" },
+      { id: "nearshore_high_pile", label: "2. Gần bờ / Bãi triều (Đài cọc cao)", activeClass: "bg-cyan-700 text-white border-cyan-700" },
+      { id: "offshore_monopile_jacket", label: "3. Ngoài khơi (Monopile / Jacket)", activeClass: "bg-blue-700 text-white border-blue-700" },
+      { id: "substation_ieee80", label: "4. Trạm biến áp TBA (IEEE 80)", activeClass: "bg-indigo-700 text-white border-indigo-700" },
+    ];
+
+    const isModeSelected = (id: string) => {
+      if (id === "onshore_ring_square_grid") return currentMode === "onshore_ring_square_grid" || currentMode === "wtg_foundation";
+      if (id === "substation_ieee80") return currentMode === "substation_ieee80" || currentMode === "substation_grid";
+      return currentMode === id;
+    };
 
     const updateSite = (idx: number, key: string, val: unknown) => {
       const next = extraSites.map((s, i) => (i === idx ? { ...s, [key]: val } : s));
@@ -365,10 +379,10 @@ export default function CustomTopologyPanel({ wbId, inputs, onChangeInputs, onCl
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-bold text-amber-950">
-              Biên tập Tiếp địa Nhiều Tuabin (TB1..TBn) &amp; TBA + Điện trở suất đất 2 lớp (WB08)
+              WB08 v3.1 — Chọn Môi trường Tuabin (Trên bờ / Gần bờ / Ngoài khơi / TBA) &amp; Quản lý Nhiều Vị trí
             </span>
             <span className="ml-2 text-[11px] text-slate-600">
-              Kết quả tất cả vị trí hiển thị tại Sheet <strong>&quot;Nhiều TB / TBA&quot;</strong>.
+              Đủ 5 Sheet Tabs: <strong>1_Do_Wenner_2Lop</strong> → <strong>5_TBA_va_TongHop</strong>.
             </span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -376,6 +390,93 @@ export default function CustomTopologyPanel({ wbId, inputs, onChangeInputs, onCl
             <button onClick={() => addSite("substation_grid")} className="rounded bg-blue-600 px-2.5 py-1 font-semibold text-white hover:bg-blue-700">+ Thêm Trạm (TBA)</button>
             <button onClick={onClose} className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-600 hover:bg-slate-100">Thu gọn ✕</button>
           </div>
+        </div>
+
+        {/* 4-Environment Mode Quick Switcher */}
+        <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+          {modeOptions.map((m) => {
+            const active = isModeSelected(m.id);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onChangeInputs({ ...inputs, design_mode: m.id })}
+                className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  active ? m.activeClass : "border-amber-300 bg-white text-slate-700 hover:bg-amber-100/60"
+                }`}
+              >
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Quick Mode-Specific Controls */}
+        <div className="mb-2.5 flex flex-wrap items-center gap-3 rounded border border-amber-200 bg-white px-3 py-1.5 text-[11px]">
+          <label className="flex items-center gap-1.5 font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={inputs.include_foundation_ring !== false}
+              onChange={(e) => onChangeInputs({ ...inputs, include_foundation_ring: e.target.checked })}
+            />
+            Vòng tiếp địa móng (Onshore)
+          </label>
+          <label className="flex items-center gap-1.5 font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={inputs.include_square_grid !== false}
+              onChange={(e) => onChangeInputs({ ...inputs, include_square_grid: e.target.checked })}
+            />
+            Lưới tiếp địa vuông (Schwarz Rm)
+          </label>
+          <span className="text-slate-300">|</span>
+          <label className="flex items-center gap-1 font-medium text-cyan-900">
+            Cọc bãi triều:
+            <select
+              className="rounded border border-cyan-300 bg-cyan-50 px-1.5 py-0.5 font-semibold"
+              value={String(inputs.nearshore_pile_type ?? "rc_concrete")}
+              onChange={(e) => onChangeInputs({ ...inputs, nearshore_pile_type: e.target.value })}
+            >
+              <option value="rc_concrete">Cọc BTCT (rc_concrete)</option>
+              <option value="steel_pipe">Cọc Ống thép (steel_pipe)</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1 font-medium text-cyan-900">
+            Vật liệu bãi triều:
+            <select
+              className={`rounded border px-1.5 py-0.5 font-semibold ${
+                String(inputs.nearshore_material) === "bare_copper"
+                  ? "border-red-500 bg-red-100 text-red-800"
+                  : "border-cyan-300 bg-cyan-50 text-slate-800"
+              }`}
+              value={String(inputs.nearshore_material ?? "ss316l")}
+              onChange={(e) => onChangeInputs({ ...inputs, nearshore_material: e.target.value })}
+            >
+              <option value="ss316l">Inox 316L (Khuyên dùng)</option>
+              <option value="galvanized_steel">Thép mạ kẽm nhúng nóng</option>
+              <option value="bare_copper">⚠ Đồng trần (Test cảnh báo ăn mòn)</option>
+            </select>
+          </label>
+          <span className="text-slate-300">|</span>
+          <label className="flex items-center gap-1 font-medium text-blue-900">
+            Móng Ngoài khơi:
+            <select
+              className="rounded border border-blue-300 bg-blue-50 px-1.5 py-0.5 font-semibold"
+              value={String(inputs.offshore_type ?? "monopile")}
+              onChange={(e) => onChangeInputs({ ...inputs, offshore_type: e.target.value })}
+            >
+              <option value="monopile">Monopile (Đơn cọc)</option>
+              <option value="jacket">Jacket (Chân đế 4 chân)</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5 font-medium text-blue-900">
+            <input
+              type="checkbox"
+              checked={inputs.offshore_gacp_compatible !== false}
+              onChange={(e) => onChangeInputs({ ...inputs, offshore_gacp_compatible: e.target.checked })}
+            />
+            Phối hợp Anode GACP
+          </label>
         </div>
 
         <div className="overflow-x-auto rounded border border-amber-200 bg-white">
@@ -403,9 +504,11 @@ export default function CustomTopologyPanel({ wbId, inputs, onChangeInputs, onCl
               <tr className="bg-blue-50/40 font-semibold">
                 <td className="border p-0.5"><input className="w-16 bg-amber-50 px-1 py-0.5" value={String(inputs.turbine_id ?? "TB1")} onChange={(e) => onChangeInputs({ ...inputs, turbine_id: e.target.value })} /></td>
                 <td className="border p-0.5">
-                  <select className="bg-amber-50 px-1 py-0.5" value={String(inputs.design_mode ?? "wtg_foundation")} onChange={(e) => onChangeInputs({ ...inputs, design_mode: e.target.value })}>
-                    <option value="wtg_foundation">WTG</option>
-                    <option value="substation_grid">TBA</option>
+                  <select className="bg-amber-50 px-1 py-0.5" value={currentMode} onChange={(e) => onChangeInputs({ ...inputs, design_mode: e.target.value })}>
+                    <option value="onshore_ring_square_grid">Onshore WTG</option>
+                    <option value="nearshore_high_pile">Nearshore</option>
+                    <option value="offshore_monopile_jacket">Offshore</option>
+                    <option value="substation_ieee80">TBA IEEE80</option>
                   </select>
                 </td>
                 <td className="border p-0.5"><input type="number" className="w-14 bg-amber-50 px-1 py-0.5 text-right font-mono" value={Number(inputs.rho_1_ohm_m ?? 250)} onChange={(e) => onChangeInputs({ ...inputs, rho_1_ohm_m: Number(e.target.value) })} /></td>

@@ -168,6 +168,14 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.master_cable, state.context.Un_kV]);
 
+  // Ensure fresh calculation if active project loads with no cached result (e.g. upgraded WB08 v3.1)
+  useEffect(() => {
+    if (!result && Object.keys(inputs).length > 0) {
+      runWbCalc(wbId, inputs).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProjectMeta?.id, result]);
+
   const handleBulkInputChange = (next: Record<string, unknown>) => {
     setInputs(next);
     setWbInput(wbId, next);

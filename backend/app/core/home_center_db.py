@@ -305,7 +305,15 @@ def get_project_detail(project_id: str) -> Optional[Dict[str, Any]]:
     if not row:
         return None
     d = dict(row)
-    d["state"] = json.loads(d.pop("state_json"))
+    state = json.loads(d.pop("state_json"))
+    # Auto-invalidate legacy pre-v3.1 WB08 cached sheets so 5-tab WB08 v3.1 always loads fresh
+    mr = state.get("module_results")
+    if isinstance(mr, dict) and isinstance(mr.get("WB08"), dict):
+        wb8_sheets = mr["WB08"].get("sheets") or []
+        names = [s.get("name") for s in wb8_sheets if isinstance(s, dict)]
+        if "1_Do_Wenner_2Lop" not in names:
+            mr.pop("WB08", None)
+    d["state"] = state
     return d
 
 

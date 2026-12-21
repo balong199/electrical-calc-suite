@@ -93,13 +93,16 @@ export const WORKBOOK_META: Record<WorkbookId, WorkbookMeta> = {
     ],
   },
   WB08: {
-    id: "WB08", shortName: "Tiếp địa TBA & WTG", title: "WB08 — Tiếp địa Trạm biến áp & Móng Tuabin Gió",
-    standards: "IEEE Std 80-2013, IEC 61400-24:2019, QCVN 26:2025",
-    excelRef: "Bang tinh tiep dia tuabin TH.xlsx & earthing.xls",
+    id: "WB08", shortName: "Tiếp địa WTG & TBA", title: "WB08 — Tiếp địa Tuabin Gió (Trên bờ / Gần bờ / Ngoài khơi) & TBA",
+    standards: "IEEE Std 80-2013, IEC 61400-24:2019, DNV-RP-B401, QCVN 26:2025",
+    excelRef: "WB08 v3.1 (5 Sheets: Wenner, Onshore, Nearshore, Offshore, TBA)",
     defaultSweepParam: "t_s_s",
     sliders: [
       { param: "t_s_s", label: "Thời gian cắt sự cố t_s", unit: "s", min: 0.2, max: 1.2, step: 0.05, sweepMin: 0.2, sweepMax: 1.2 },
-      { param: "D_spacing_m", label: "Bước ô lưới D", unit: "m", min: 1.5, max: 6.0, step: 0.25, sweepMin: 1.5, sweepMax: 6.0 },
+      { param: "D_spacing_m", label: "Bước ô lưới D (Onshore)", unit: "m", min: 2.0, max: 8.0, step: 0.4, sweepMin: 2.0, sweepMax: 8.0 },
+      { param: "nearshore_h_tide_max_m", label: "Triều cường h_max (Gần bờ)", unit: "m", min: 0.0, max: 10.0, step: 0.5, sweepMin: 0.0, sweepMax: 10.0 },
+      { param: "offshore_h_water_m", label: "Độ sâu nước h_0 (Ngoài khơi)", unit: "m", min: 5.0, max: 50.0, step: 2.5, sweepMin: 5.0, sweepMax: 50.0 },
+      { param: "offshore_f_bare", label: "Hệ số trần sơn f_bare", unit: "pu", min: 0.05, max: 1.0, step: 0.05, sweepMin: 0.05, sweepMax: 1.0 },
     ],
   },
   WB09: {
