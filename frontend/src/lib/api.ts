@@ -20,8 +20,21 @@ export function getApiBaseUrl(): string {
       const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(normalized);
       normalized = `${isLocal ? "http" : "https"}://${normalized}`;
     }
-    // Strip redundant :443 on HTTPS URLs (Render hostport compatibility)
-    normalized = normalized.replace(/^(https:\/\/[^/]+):443$/i, "$1");
+    // Handle Render internal host/hostport (e.g. https://electrical-calc-backend or :10000) -> public .onrender.com
+    try {
+      const u = new URL(normalized);
+      const isLocalHost = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(u.hostname);
+      if (!isLocalHost && !u.hostname.includes(".")) {
+        u.hostname = `${u.hostname}.onrender.com`;
+        u.port = "";
+        normalized = u.toString().replace(/\/+$/, "");
+      } else if (u.protocol === "https:" && u.port === "443") {
+        u.port = "";
+        normalized = u.toString().replace(/\/+$/, "");
+      }
+    } catch {
+      normalized = normalized.replace(/^(https:\/\/[^/]+):443$/i, "$1");
+    }
     return normalized;
   }
   if (typeof window !== "undefined" && window.location?.hostname) {
