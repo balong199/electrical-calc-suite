@@ -16,7 +16,7 @@ CUSTOM_CABLES_PATH = Path(__file__).resolve().parent.parent / "data" / "custom_c
 
 CABLE_CATALOG: Dict[str, Dict[str, Any]] = {
     "ZTT_500kV_1x1600_Cu": {
-        "id": "ZTT_500kV_1x1600_Cu", "name": "ZTT 500kV 1x1600mm² Cu XLPE (Ninh Sơn)",
+        "id": "ZTT_500kV_1x1600_Cu", "name": "ZTT 500kV 1x1600mm² Cu XLPE (Siêu cao áp 500 kV)",
         "manufacturer": "ZTT", "Un_kV": 500.0, "cores": 1, "conductor_material": "Cu",
         "section_mm2": 1600.0, "r_c_mm": 25.0, "r_i_mm": 52.125, "d_outer_mm": 146.0,
         "R20_ohm_km": 0.0113, "R90_ohm_km": 0.0151, "X_ohm_km": 0.142, "C_uF_km": 0.1893,
@@ -75,7 +75,7 @@ CABLE_CATALOG: Dict[str, Dict[str, Any]] = {
         "armour_section_mm2": 1350.0, "I_amp_A": 715.0, "is_submarine": True,
     },
     "CADISUN_35kV_3x630_Al": {
-        "id": "CADISUN_35kV_3x630_Al", "name": "CADI-SUN 35kV 3x630mm² Al XLPE (Kỳ Anh / Mạng thu gom)",
+        "id": "CADISUN_35kV_3x630_Al", "name": "CADI-SUN 35kV 3x630mm² Al XLPE (Mạng thu gom 35 kV)",
         "manufacturer": "CADI-SUN", "Un_kV": 35.0, "cores": 3, "conductor_material": "Al",
         "section_mm2": 630.0, "r_c_mm": 15.0, "r_i_mm": 25.5, "d_outer_mm": 120.0,
         "R20_ohm_km": 0.0469, "R90_ohm_km": 0.0601, "X_ohm_km": 0.103, "C_uF_km": 0.320,
@@ -83,7 +83,7 @@ CABLE_CATALOG: Dict[str, Dict[str, Any]] = {
         "sheath_r_mean_mm": 26.8, "sheath_thickness_mm": 0.8, "I_amp_A": 595.0, "is_submarine": False,
     },
     "CADISUN_35kV_3x400_Al": {
-        "id": "CADISUN_35kV_3x400_Al", "name": "CADI-SUN 35kV 3x400mm² Al XLPE (Thăng Hưng)",
+        "id": "CADISUN_35kV_3x400_Al", "name": "CADI-SUN 35kV 3x400mm² Al XLPE (Mạng thu gom 35 kV)",
         "manufacturer": "CADI-SUN", "Un_kV": 35.0, "cores": 3, "conductor_material": "Al",
         "section_mm2": 400.0, "r_c_mm": 11.7, "r_i_mm": 22.2, "d_outer_mm": 105.0,
         "R20_ohm_km": 0.0778, "R90_ohm_km": 0.0998, "X_ohm_km": 0.109, "C_uF_km": 0.270,
@@ -120,11 +120,11 @@ ACSR_CATALOG: Dict[str, Dict[str, Any]] = {
     "ACSR_50_8": {"id": "ACSR_50_8", "name": "ACSR 50/8", "S_mm2": 56.2, "S_al_mm2": 48.2, "d_mm": 9.6, "mass_kg_km": 195.0, "R20_ohm_km": 0.5950, "E_daN_mm2": 8250.0, "alpha_lin_1_C": 19.2e-6, "UTS_daN": 1711.0, "sigma_max_daN_mm2": 12.0, "sigma_tb_daN_mm2": 7.5, "C_uF_km": 0.0085, "X_ohm_km": 0.405},
     "ACSR_70_11": {"id": "ACSR_70_11", "name": "ACSR 70/11", "S_mm2": 79.3, "S_al_mm2": 68.0, "d_mm": 11.4, "mass_kg_km": 275.0, "R20_ohm_km": 0.4220, "E_daN_mm2": 8250.0, "alpha_lin_1_C": 19.2e-6, "UTS_daN": 2410.0, "sigma_max_daN_mm2": 12.0, "sigma_tb_daN_mm2": 7.5, "C_uF_km": 0.0088, "X_ohm_km": 0.395},
     "ACSR_95_16": {"id": "ACSR_95_16", "name": "ACSR 95/16", "S_mm2": 109.9, "S_al_mm2": 94.4, "d_mm": 13.5, "mass_kg_km": 385.0, "R20_ohm_km": 0.3060, "E_daN_mm2": 8250.0, "alpha_lin_1_C": 19.2e-6, "UTS_daN": 3337.0, "sigma_max_daN_mm2": 12.0, "sigma_tb_daN_mm2": 7.5, "C_uF_km": 0.0091, "X_ohm_km": 0.385},
-    "ACSR_120_19": {"id": "ACSR_120_19", "name": "ACSR 120/19 (35kV Thăng Hưng)", "S_mm2": 135.9, "S_al_mm2": 117.0, "d_mm": 15.2, "mass_kg_km": 471.0, "R20_ohm_km": 0.2440, "E_daN_mm2": 8250.0, "alpha_lin_1_C": 19.2e-6, "UTS_daN": 4160.0, "sigma_max_daN_mm2": 6.0, "sigma_tb_daN_mm2": 4.5, "C_uF_km": 0.0095, "X_ohm_km": 0.376},
+    "ACSR_120_19": {"id": "ACSR_120_19", "name": "ACSR 120/19 (ĐZ trên không 35 kV)", "S_mm2": 135.9, "S_al_mm2": 117.0, "d_mm": 15.2, "mass_kg_km": 471.0, "R20_ohm_km": 0.2440, "E_daN_mm2": 8250.0, "alpha_lin_1_C": 19.2e-6, "UTS_daN": 4160.0, "sigma_max_daN_mm2": 6.0, "sigma_tb_daN_mm2": 4.5, "C_uF_km": 0.0095, "X_ohm_km": 0.376},
     "ACSR_185_29": {"id": "ACSR_185_29", "name": "ACSR 185/29", "S_mm2": 212.9, "S_al_mm2": 183.8, "d_mm": 18.8, "mass_kg_km": 736.0, "R20_ohm_km": 0.1590, "E_daN_mm2": 8250.0, "alpha_lin_1_C": 19.2e-6, "UTS_daN": 6470.0, "sigma_max_daN_mm2": 11.5, "sigma_tb_daN_mm2": 7.5, "C_uF_km": 0.0102, "X_ohm_km": 0.362},
     "ACSR_240_32": {"id": "ACSR_240_32", "name": "ACSR 240/32 (110kV - R20 chuẩn 0.1182)", "S_mm2": 275.8, "S_al_mm2": 243.1, "d_mm": 21.6, "mass_kg_km": 921.0, "R20_ohm_km": 0.1182, "E_daN_mm2": 7700.0, "alpha_lin_1_C": 19.8e-6, "UTS_daN": 7505.0, "sigma_max_daN_mm2": 10.5, "sigma_tb_daN_mm2": 7.0, "C_uF_km": 0.0106, "X_ohm_km": 0.352},
     "ACSR_300_39": {"id": "ACSR_300_39", "name": "ACSR 300/39 (220kV)", "S_mm2": 340.0, "S_al_mm2": 300.9, "d_mm": 24.0, "mass_kg_km": 1132.0, "R20_ohm_km": 0.0962, "E_daN_mm2": 7700.0, "alpha_lin_1_C": 19.8e-6, "UTS_daN": 9220.0, "sigma_max_daN_mm2": 10.5, "sigma_tb_daN_mm2": 7.0, "C_uF_km": 0.0110, "X_ohm_km": 0.344},
-    "ACSR_400_51": {"id": "ACSR_400_51", "name": "ACSR 400/51 (500kV Ninh Sơn)", "S_mm2": 451.0, "S_al_mm2": 399.8, "d_mm": 27.5, "mass_kg_km": 1504.0, "R20_ohm_km": 0.0725, "E_daN_mm2": 7700.0, "alpha_lin_1_C": 19.8e-6, "UTS_daN": 12210.0, "sigma_max_daN_mm2": 10.5, "sigma_tb_daN_mm2": 7.0, "C_uF_km": 0.0116, "X_ohm_km": 0.330},
+    "ACSR_400_51": {"id": "ACSR_400_51", "name": "ACSR 400/51 (ĐZ trên không 500 kV)", "S_mm2": 451.0, "S_al_mm2": 399.8, "d_mm": 27.5, "mass_kg_km": 1504.0, "R20_ohm_km": 0.0725, "E_daN_mm2": 7700.0, "alpha_lin_1_C": 19.8e-6, "UTS_daN": 12210.0, "sigma_max_daN_mm2": 10.5, "sigma_tb_daN_mm2": 7.0, "C_uF_km": 0.0116, "X_ohm_km": 0.330},
     "ACSR_500_64": {"id": "ACSR_500_64", "name": "ACSR 500/64 (500kV Siêu cao áp)", "S_mm2": 564.0, "S_al_mm2": 500.0, "d_mm": 30.6, "mass_kg_km": 1880.0, "R20_ohm_km": 0.0580, "E_daN_mm2": 7700.0, "alpha_lin_1_C": 19.8e-6, "UTS_daN": 15250.0, "sigma_max_daN_mm2": 10.5, "sigma_tb_daN_mm2": 7.0, "C_uF_km": 0.0121, "X_ohm_km": 0.320},
 }
 
@@ -154,8 +154,8 @@ ARRESTER_CATALOG: Dict[str, Dict[str, Any]] = {
 
 TRANSFORMER_CATALOG: Dict[str, Dict[str, Any]] = {
     "MBA_500_220_900MVA": {"id": "MBA_500_220_900MVA", "name": "AT 500/220/35kV - 3x300MVA (900MVA)", "Sn_MVA": 900.0, "U1_kV": 500.0, "U2_kV": 220.0, "Uk_pct": 11.5, "Pk_kW": 1500.0, "P0_kW": 280.0, "I0_pct": 0.25},
-    "MBA_220_35_125MVA": {"id": "MBA_220_35_125MVA", "name": "MBA 220/35kV - 125MVA (ĐG Kỳ Anh)", "Sn_MVA": 125.0, "U1_kV": 220.0, "U2_kV": 35.0, "Uk_pct": 12.5, "Pk_kW": 360.0, "P0_kW": 65.0, "I0_pct": 0.30},
-    "MBA_110_35_63MVA": {"id": "MBA_110_35_63MVA", "name": "MBA 110/35kV - 63MVA (ĐG Thăng Hưng)", "Sn_MVA": 63.0, "U1_kV": 110.0, "U2_kV": 35.0, "Uk_pct": 10.5, "Pk_kW": 220.0, "P0_kW": 42.0, "I0_pct": 0.35},
+    "MBA_220_35_125MVA": {"id": "MBA_220_35_125MVA", "name": "MBA 220/35kV - 125MVA (Trạm nâng áp 220/35 kV)", "Sn_MVA": 125.0, "U1_kV": 220.0, "U2_kV": 35.0, "Uk_pct": 12.5, "Pk_kW": 360.0, "P0_kW": 65.0, "I0_pct": 0.30},
+    "MBA_110_35_63MVA": {"id": "MBA_110_35_63MVA", "name": "MBA 110/35kV - 63MVA (Trạm nâng áp 110/35 kV)", "Sn_MVA": 63.0, "U1_kV": 110.0, "U2_kV": 35.0, "Uk_pct": 10.5, "Pk_kW": 220.0, "P0_kW": 42.0, "I0_pct": 0.35},
     "MBA_WTG_35_069_6_8MVA": {"id": "MBA_WTG_35_069_6_8MVA", "name": "MBA Tuabin gió 35/0.69kV - 6.8MVA", "Sn_MVA": 6.8, "U1_kV": 35.0, "U2_kV": 0.69, "Uk_pct": 8.0, "Pk_kW": 48.0, "P0_kW": 6.2, "I0_pct": 0.50},
 }
 

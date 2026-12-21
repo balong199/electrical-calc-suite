@@ -34,7 +34,7 @@ def assert_close(actual: float, expected: float, rel_tol: float = 0.002, label: 
     assert diff <= max(abs(expected) * rel_tol, 1e-4), f"{label}: got {actual}, expected {expected}"
 
 
-def test_golden_wb01_ninh_son_500kv():
+def test_benchmark_wb01_500kv_cable():
     res = calculate_m01(M01Input())
     assert_close(res.outputs["C1_uF_km"], 0.1893, 0.002, "WB01 C1")
     assert_close(res.outputs["Zc_ohm"], 28.68, 0.002, "WB01 Zc")
@@ -67,7 +67,7 @@ def test_golden_wb05_corona_and_trv():
     assert_close(res.outputs["uc_actual_kV"], 788.1, 0.005, "WB05 TRV uc")
 
 
-def test_golden_wb06_isolated_35kv_thang_hung():
+def test_benchmark_wb06_isolated_35kv():
     res = calculate_m06(M06Input())
     assert_close(res.outputs["Ic_cable_A"], 9.41, 0.005, "WB06 Ic_cable")
     assert_close(res.outputs["Ic_ohl_A"], 1.37, 0.01, "WB06 Ic_ohl")
@@ -75,14 +75,14 @@ def test_golden_wb06_isolated_35kv_thang_hung():
     assert res.overall_status == "FAIL"
 
 
-def test_golden_wb07_ky_anh_bug08_delta():
+def test_benchmark_wb07_bug08_delta():
     res = calculate_m07(M07Input())
     assert_close(res.outputs["Qc_collector_kVAr"], 11451.86, 0.001, "WB07 Qc_cable")
     assert_close(res.outputs["Qc_wrong_ohl_kVAr"], 1250.97, 0.001, "WB07 Qc_wrong_ohl")
     assert_close(res.outputs["delta_Qc_bug08_kVAr"], 10200.89, 0.001, "WB07 delta BUG-08")
 
 
-def test_golden_wb08_tb1_thang_hung_and_deep_well():
+def test_benchmark_wb08_wtg_deep_well():
     res = calculate_m08(M08Input())
     assert_close(res.outputs["U_tx_V"], 459.3, 0.002, "WB08 U_tx_50")
     assert_close(res.outputs["U_b_V"], 1489.2, 0.002, "WB08 U_b_50")
@@ -322,9 +322,9 @@ def test_wb08_v31_onshore_nearshore_offshore_and_5_sheets():
     assert len(sw.get("extra_charts", [])) >= 5
 
 
-def test_wb03_v32_halcom_golden_cases_and_5_bug_fixes():
-    # Halcom Golden Test: Cu 300 mm² (K=226, beta=234.5, 90 -> 250°C)
-    # t = 0.5s @ 8.43 kA -> I_AD = 60.706 kA, S_min = 41.7 mm²
+def test_benchmark_cu_300mm2_iec60949_and_5_audit_fixes():
+    # Benchmark_Cu_300mm2_IEC60949: Cu 300 mm² (K=226, beta=234.5, 90 -> 250°C)
+    # t = 0.5s @ 8.43 kA -> I_AD = 60.705 kA, S_min = 41.7 mm²
     r_05 = calculate_m03(M03Input(conductor_material="Cu", S_cond_mm2=300.0, theta_i_cond_C=90.0, theta_f_cond_C=250.0, Isc_3p_kA=8.43, t_fault_s=0.5))
     assert r_05.outputs["beta_cond"] == 234.5
     assert abs(r_05.outputs["I_AD_cond_kA"] - 60.706) < 0.05
@@ -335,7 +335,7 @@ def test_wb03_v32_halcom_golden_cases_and_5_bug_fixes():
     assert abs(r_10_low.outputs["I_AD_cond_kA"] - 42.925) < 0.05
     assert 94.8 <= r_10_low.outputs["theta_actual_cond_C"] <= 95.6
 
-    # t = 1.0s @ 39.64 kA -> theta_actual ≈ 222.3-222.6°C <= 250°C (PASS), S_min = 277.0 mm²
+    # t = 1.0s @ 39.64 kA -> theta_actual ≈ 222.2-222.6°C <= 250°C (PASS), S_min = 277.0 mm²
     r_10_hi = calculate_m03(M03Input(conductor_material="Cu", S_cond_mm2=300.0, theta_i_cond_C=90.0, theta_f_cond_C=250.0, Isc_3p_kA=39.64, t_fault_s=1.0))
     assert 221.5 <= r_10_hi.outputs["theta_actual_cond_C"] <= 223.5
     assert abs(r_10_hi.outputs["S_min_cond_mm2"] - 277.0) < 0.5
@@ -345,11 +345,11 @@ def test_wb03_v32_halcom_golden_cases_and_5_bug_fixes():
     r_30 = calculate_m03(M03Input(conductor_material="Cu", S_cond_mm2=300.0, theta_i_cond_C=90.0, theta_f_cond_C=250.0, Isc_3p_kA=8.43, t_fault_s=3.0))
     assert abs(r_30.outputs["I_AD_cond_kA"] - 24.783) < 0.05
 
-    # Halcom Bug #1: Mismatched core diameter (41.8 mm for 300 mm²) triggers geometry warning
+    # Audit Rule #1: Mismatched core diameter (41.8 mm for 300 mm²) triggers geometry warning
     r_bug1 = calculate_m03(M03Input(S_cond_mm2=300.0, d_cond_mm=41.8))
-    assert any("Halcom Bug #1" in w for w in r_bug1.warnings)
+    assert any("nhất quán hình học" in w for w in r_bug1.warnings)
 
-    # Halcom Bug #4 & #5: True Sec 5.3/6.1 epsilon (not hardcoded 1.2) + IEC 61914 cleat force & L_cleat_max + PL9 ECC
+    # Audit Rule #4 & #5: True Sec 5.3/6.1 epsilon (not hardcoded 1.2) + IEC 61914 cleat force & L_cleat_max + PL9 ECC
     assert r_10_hi.outputs["epsilon_non_adiabatic"] != 1.2
     assert r_10_hi.outputs["L_cleat_max_m"] > 0
     assert r_10_hi.outputs["S_min_ecc_mm2"] > 0

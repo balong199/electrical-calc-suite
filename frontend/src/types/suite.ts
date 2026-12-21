@@ -137,8 +137,8 @@ export interface ProjectContextData {
 }
 
 export const DEFAULT_PROJECT_CONTEXT: ProjectContextData = {
-  project_name: "TBA 500kV Ninh Sơn & Cáp ngầm 500/220kV",
-  project_code: "NS-500KV-2026",
+  project_name: "Dự án Mẫu 500 kV — TBA & Cáp ngầm Siêu cao áp",
+  project_code: "PRJ-500KV-01",
   engineer: "KS. Nguyễn Minh Đức",
   route_type: "onshore_cable",
   Un_kV: 500, Um_kV: 550, f_Hz: 50,

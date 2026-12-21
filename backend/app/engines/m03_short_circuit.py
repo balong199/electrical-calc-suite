@@ -1,8 +1,8 @@
 """
 WB03 / M03 (v3.2) — Unified Cable & OHL Thermal Short-Circuit (PL5 / PL6 / PL9 / LienKet_WB)
 & Dynamic Cleat Force (IEC 60949:2008/2023, IEC 60724, DNV-RP-F401, IEC 61914:2021).
-Fixes BUG-03, BUG-04, and all 5 Halcom audit bugs (beta=234.5, conductor diameter sync,
-no broken external Excel links, true Sec 5.3/6.1 epsilon, IEC 61914 cleat force & L_cleat_max).
+Fixes BUG-03, BUG-04, and all 5 IEC 60949 / IEC 61914 short-circuit audit rules (beta=234.5, conductor diameter sync,
+no broken external links, true Sec 5.3/6.1 non-adiabatic epsilon, IEC 61914 cleat force & L_cleat_max).
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class M03Input(BaseModel):
     cable_id: Optional[str] = Field("ZTT_35kV_3x300_Cu_Submarine_Pb")
     conductor_material: Literal["Cu", "Al"] = Field("Cu")
     S_cond_mm2: float = Field(300.0, gt=0)
-    d_cond_mm: Optional[float] = Field(None, gt=0, description="Đường kính lõi dẫn (mm) để kiểm tra nhất quán Halcom Bug #1")
+    d_cond_mm: Optional[float] = Field(None, gt=0, description="Đường kính lõi dẫn (mm) để kiểm tra nhất quán hình học IEC 60287/60949")
     theta_i_cond_C: float = Field(90.0, ge=0.0, le=120.0)
     theta_f_cond_C: float = Field(250.0, gt=20.0, le=350.0)
     Isc_3p_kA: float = Field(31.5, ge=0)
@@ -93,12 +93,12 @@ def _calc_s_min(I_kA: float, t_s: float, K: float, ln_ratio: float) -> float:
 def calculate_m03(inp: M03Input) -> ModuleCalcResponse:
     warnings: List[str] = []
 
-    # Halcom Bug #1 Guard: check conductor diameter consistency d_c ≈ 1.13*sqrt(S/0.85)
+    # Geometry Consistency Guard: check conductor diameter consistency d_c ≈ 1.13*sqrt(S/0.85)
     d_c_est_mm = 1.13 * safe_sqrt(safe_div(inp.S_cond_mm2, 0.85, 1.0))
     if inp.d_cond_mm is not None and d_c_est_mm > 0:
         if abs(inp.d_cond_mm - d_c_est_mm) / d_c_est_mm > 0.35:
             warnings.append(
-                f"Cảnh báo nhất quán hình học (Halcom Bug #1): Đường kính lõi d_c = {inp.d_cond_mm:.1f} mm không khớp tiết diện S = {inp.S_cond_mm2:.0f} mm² (ước tính chuẩn ≈ {d_c_est_mm:.1f} mm)."
+                f"Cảnh báo nhất quán hình học (IEC 60287/60949): Đường kính lõi d_c = {inp.d_cond_mm:.1f} mm không khớp tiết diện S = {inp.S_cond_mm2:.0f} mm² (ước tính chuẩn ≈ {d_c_est_mm:.1f} mm)."
             )
 
     # =========================================================================
@@ -106,7 +106,7 @@ def calculate_m03(inp: M03Input) -> ModuleCalcResponse:
     # =========================================================================
     mat_c = IEC_60949_MATERIALS[inp.conductor_material]
     K_c = float(mat_c["K_iec60949"])
-    beta_c = float(mat_c["beta"])  # Cu = 234.5 K (Fixed Halcom Bug #2: was 234)
+    beta_c = float(mat_c["beta"])  # Cu = 234.5 K per IEC 60949 Table I
     I_req_cond_kA = max(inp.Isc_3p_kA, inp.Isc_1p_kA, inp.Ik2E_kA)
 
     ln_cond = safe_log((inp.theta_f_cond_C + beta_c) / (inp.theta_i_cond_C + beta_c), 0.0)
@@ -169,7 +169,7 @@ def calculate_m03(inp: M03Input) -> ModuleCalcResponse:
 
     I_SC_sheath_kA = I_AD_sheath_kA * epsilon
     I_SC_sheath_3s_kA = I_SC_sheath_kA * safe_sqrt(inp.t_fault_s / 3.0)
-    eps_halcom_diff_pct = safe_div(epsilon - 1.2, 1.2, 0.0) * 100.0
+    eps_ref12_diff_pct = safe_div(epsilon - 1.2, 1.2, 0.0) * 100.0
 
     mat_a = IEC_60949_MATERIALS[inp.armour_material]
     R_s_ohm_km = safe_div(mat_s["rho_20"] * (1.0 + mat_s["alpha_20"] * (inp.theta_i_sheath_C - 20.0)) * 1e9, inp.S_sheath_mm2, 1e6)
@@ -325,7 +325,7 @@ def calculate_m03(inp: M03Input) -> ModuleCalcResponse:
             "I_AD_sheath_kA": round(I_AD_sheath_kA, 3),
             "M_factor": round(M_factor, 4),
             "epsilon_non_adiabatic": round(epsilon, 4),
-            "epsilon_halcom_diff_pct": round(eps_halcom_diff_pct, 1),
+            "epsilon_ref12_diff_pct": round(eps_ref12_diff_pct, 1),
             "I_SC_sheath_kA": round(I_SC_sheath_kA, 2),
             "I_SC_sheath_3s_kA": round(I_SC_sheath_3s_kA, 2),
             "k_sheath_share": round(k_sheath_share, 4),

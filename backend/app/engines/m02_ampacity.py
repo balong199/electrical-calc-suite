@@ -80,12 +80,12 @@ def calculate_m02(inp: M02Input) -> ModuleCalcResponse:
     denom = R_ac_ohm_m * (T1 + (1.0 + inp.lambda_1) * T2 + (1.0 + inp.lambda_1 + inp.lambda_2) * (T3 + T4))
 
     warnings: List[str] = []
-    # Halcom Bug #1 Guard: Check geometric consistency d_c ≈ 1.13*sqrt(S/0.85)
+    # Geometry Consistency Guard: Check d_c ≈ 1.13*sqrt(S/0.85)
     d_c_actual_mm = 2.0 * inp.r_c_mm
     d_c_est_mm = 1.13 * safe_sqrt(safe_div(inp.section_mm2, 0.85, 1.0))
     if d_c_est_mm > 0 and abs(d_c_actual_mm - d_c_est_mm) / d_c_est_mm > 0.35:
         warnings.append(
-            f"Cảnh báo nhất quán hình học (Halcom Bug #1): Đường kính lõi d_c = {d_c_actual_mm:.1f} mm không khớp tiết diện S = {inp.section_mm2:.0f} mm² (ước tính chuẩn ≈ {d_c_est_mm:.1f} mm)."
+            f"Cảnh báo nhất quán hình học (IEC 60287): Đường kính lõi d_c = {d_c_actual_mm:.1f} mm không khớp tiết diện S = {inp.section_mm2:.0f} mm² (ước tính chuẩn ≈ {d_c_est_mm:.1f} mm)."
         )
     if inp.route_type == "overhead_line":
         warnings.append("Loại tuyến hiện tại là Đường dây trên không: Dòng mang tải phát nóng chính thức theo gió & cao độ (QCVN 26:2025 / IEEE 738) được tính tại WB09 Tab 1_Phát nóng.")

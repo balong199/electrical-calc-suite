@@ -1,6 +1,6 @@
 """
 WB07 / M07 — Reactive Power Balance & SVG Sizing Optimization at POC (TT 05/2025/TT-BCT).
-Fixes BUG-07 (dynamic topology, no double count) & BUG-08 (CatalogDB lock; verifies Kỳ Anh +10,200.89 kVAr).
+Fixes BUG-07 (dynamic topology, no double count) & BUG-08 (CatalogDB lock; verifies +10,200.89 kVAr delta on 4×3x630mm² 35kV collector).
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class CollectorSegmentM07(BaseModel):
     P_downstream_MW: float = Field(0.0, ge=0)
 
 
-def default_ky_anh_segments() -> List[CollectorSegmentM07]:
+def default_collector_svg_segments() -> List[CollectorSegmentM07]:
     return [
         CollectorSegmentM07(segment_id="F1_3x630", segment_type="cable", catalog_id="CADISUN_35kV_3x630_Al", length_km=6.850, B_mS_km=0.320, X_ohm_km=0.103, P_downstream_MW=25.0),
         CollectorSegmentM07(segment_id="F2_3x630", segment_type="cable", catalog_id="CADISUN_35kV_3x630_Al", length_km=6.420, B_mS_km=0.320, X_ohm_km=0.103, P_downstream_MW=25.0),
@@ -53,7 +53,7 @@ class M07Input(BaseModel):
     export_line_Qc_MVAr_km: float = Field(0.145, ge=0)
     svg_installed_MVAr: float = Field(25.0, ge=0)
     svg_unit_cost_MUSD_MVAr: float = Field(0.085, ge=0)
-    segments: List[CollectorSegmentM07] = Field(default_factory=default_ky_anh_segments)
+    segments: List[CollectorSegmentM07] = Field(default_factory=default_collector_svg_segments)
     ohl_wrong_B_ref_mS_km: float = Field(0.03496, gt=0)
 
 
@@ -143,7 +143,7 @@ def calculate_m07(inp: M07Input) -> ModuleCalcResponse:
     ]
 
     formula_trace = [
-        FormulaStep(step="1. Công suất điện dung cáp ngầm (Fix BUG-08: khóa B_cable)", latex=r"Q_{c,\text{coll}} = \sum B_i U^2 L_i", substituted=rf"Q_{{c,\text{{coll}}}} = {Qc_collector_kVAr:,.2f}\text{{ kVAr}} \ (\Delta_{{\text{{BUG-08}}}} = +{delta_Qc_bug08_kVAr:,.2f}\text{{ kVAr}})", result=f"{Qc_collector_MVAr:.3f} MVAr", standard="Kỳ Anh Audit / CatalogDB Lock"),
+        FormulaStep(step="1. Công suất điện dung cáp ngầm (Fix BUG-08: khóa B_cable)", latex=r"Q_{c,\text{coll}} = \sum B_i U^2 L_i", substituted=rf"Q_{{c,\text{{coll}}}} = {Qc_collector_kVAr:,.2f}\text{{ kVAr}} \ (\Delta_{{\text{{BUG-08}}}} = +{delta_Qc_bug08_kVAr:,.2f}\text{{ kVAr}})", result=f"{Qc_collector_MVAr:.3f} MVAr", standard="IEC 60287 / CatalogDB Lock (BUG-08)"),
         FormulaStep(step="2. Tối ưu dung lượng SVG 21 điểm vận hành TT 05/2025", latex=r"Q_{\text{SVG}} = \max\left(0.33 P_n - Q_{\text{POC,max}}, \ Q_{\text{POC,min}} + 0.33 P_n\right)", substituted=rf"Q_{{\text{{SVG,phát}}}} = {Q_svg_gen:.2f}, \ Q_{{\text{{SVG,hút}}}} = {Q_svg_abs:.2f}\text{{ MVAr}}", result=f"±{Q_svg_opt:.2f} MVAr (CAPEX ~ {svg_capex:.2f} MUSD)", standard="TT 05/2025/TT-BCT"),
     ]
 

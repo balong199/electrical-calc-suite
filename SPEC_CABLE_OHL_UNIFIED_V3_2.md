@@ -1,10 +1,10 @@
 # Đặc tả Nâng cấp v3.2: Chuẩn hóa Dòng Ngắn mạch Lõi cáp (PL5/PL6/PL9) & Tùy biến Toàn diện Cáp Ngầm Biển / Ngầm Bờ / Đường dây Trên không
 
-Tài liệu này tích hợp và hiệu chỉnh toàn bộ file `File tinh toan cap ngam bo tri tam giac (ổn định động và ngắn mạch) halcom.xlsx` vào hệ thống Workbook (WB01–WB10), đồng thời bổ sung **Bộ chọn Loại Tuyến Tùy biến (`RouteType Selector`)** cho phép chuyển đổi liền mạch giữa **Cáp ngầm bờ**, **Cáp ngầm biển** và **Đường dây trên không** theo chuẩn **IEC / IEEE / QCVN**.
+Tài liệu này tích hợp và hiệu chỉnh bộ bảng tính chuẩn `Ngắn mạch & Ổn định động Cáp ngầm bố trí tam giác (IEC 60949 / IEC 61914)` vào hệ thống Workbook (WB01–WB10), đồng thời bổ sung **Bộ chọn Loại Tuyến Tùy biến (`RouteType Selector`)** cho phép chuyển đổi liền mạch giữa **Cáp ngầm bờ**, **Cáp ngầm biển** và **Đường dây trên không** theo chuẩn **IEC / IEEE / QCVN**.
 
 ---
 
-## 1. Kiểm toán 5 Lỗi trong File Halcom Gốc (Đã sửa trong App)
+## 1. Kiểm toán 5 Lỗi Phổ biến trong Bảng tính Excel Tham chiếu (Đã chuẩn hóa trong App)
 
 1. **Lệch thông số cáp trong `DÒNG MANG TẢI`**: Tiêu đề ghi `70mm2`, ô `D4` nhập `300 mm²` (`35 kV`), nhưng đường kính lõi `F23` lại là `41.8 mm` (của cáp `1200 mm² 110 kV`). $	o$ **App khóa đồng bộ cấu trúc hình học theo `CatalogDB` (cho phép Override có cảnh báo nhất quán $d_c pprox 1.13\sqrt{S/k_{fill}}$)**.
 2. **Sai $eta = 234$ trong `DÒNG NGẮN MẠCH LÕI DẪN` (`PL5`)**: Theo **IEC 60949 Bảng I**, đồng chuẩn là $eta = 234.5	ext{ K}$ ($K = 226$). Nhãn `θr, θi` trong file gốc ghi nhầm "màn chắn" thay vì "lõi dẫn". $	o$ **Sửa đúng $eta = 234.5$ và tách rõ nhãn Lõi dẫn vs Màn chắn**.
@@ -39,10 +39,10 @@ Người dùng chọn loại tuyến ngay tại thanh công cụ của **WB01 / 
   1. Điều kiện đoạn nhiệt $t / S < 0.1	ext{ s/mm}^2$ (cảnh báo nếu vượt ngưỡng).
   2. $I_{AD} \ge \max(I_{k3}, I_{k1}, I_{k2E})$ và $	heta_{actual} \le 	heta_f$ (`250°C` XLPE HVAC, `160°C` PVC/HVDC).
   3. Hiển thị bảng so sánh nhanh tại `t = 0.2s | 0.5s | 1.0s | 3.0s` và biểu đồ đường cong $I_{AD}(t)$ vs đường ngang $I_{req}$ + biểu đồ $	heta_{actual}(I_{req})$ vs vạch đỏ $250^\circ	ext{C}$.
-  4. Tự động sinh câu kết luận tiếng Việt chuẩn hồ sơ thẩm tra (như sheet `PL5` Halcom).
+  4. Tự động sinh câu kết luận tiếng Việt chuẩn hồ sơ thẩm tra (theo bố cục Phụ lục `PL5` IEC 60949).
 
-### Golden Test Cases Bắt buộc (Đã kiểm chứng bằng Python)
-* **Halcom `Cu 300 mm²` (`K=226, β=234.5, 90→250°C`)**:
+### Benchmark Test Cases Bắt buộc (Đã kiểm chứng bằng Python)
+* **`Benchmark_Cu_300mm2_IEC60949` (`Cu 300 mm²`, `K=226, β=234.5, 90→250°C`)**:
   * $t = 0.5	ext{ s}$: $I_{AD} = 60.706	ext{ kA}$, $S_{\min}(@8.43	ext{ kA}) = 41.7	ext{ mm}^2$.
   * $t = 1.0	ext{ s}$: $I_{AD} = 42.925	ext{ kA}$, $	heta_{actual}(@8.43	ext{ kA}) = 95.3^\circ	ext{C}$, $	heta_{actual}(@39.64	ext{ kA}) = 222.5^\circ	ext{C} \le 250^\circ	ext{C}$ (`PASS`), $S_{\min}(@39.64	ext{ kA}) = 277.0	ext{ mm}^2$.
   * $t = 3.0	ext{ s}$: $I_{AD} = 24.783	ext{ kA}$.

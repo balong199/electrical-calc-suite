@@ -116,7 +116,7 @@ graph TD
 4. **`BUG-04` (WB03 — IEC 60949 & DNV-RP-F401)**: Tách rõ Mục 5.3 (sợi, $S_{1wire}$) vs Mục 6.1 (vỏ ống, đa thức $M$); tra động $\sigma_2, \rho_2, \sigma_3, \rho_3$ từ `CatalogDB`; hỗ trợ phân dòng $G(\theta_i)$ và $Z(\theta_i)$.
 5. **`BUG-05` (WB06 — `Kiem tra ton that...`)**: $\alpha_{Cu}=0.00393, \alpha_{Al}=0.00403$ (không dùng `0.0004`) ở $T_{op}$ thực tế; giải **Backward/Forward Sweep (BFS)** có $\Pi$-model ($B/2$).
 6. **`BUG-06` (WB06 — Trung tính 35kV)**: Tính $I_c = 3\omega C_0 U_{ph} L$ toàn lưới (GĐ1+GĐ2); cảnh báo đỏ khi $I_c > 10\text{ A}$ (QCVN 26:2025/BCT); kiểm tra nối đất/màn chắn bằng chạm đất kép $I_{k2E}$.
-7. **`BUG-07` (WB07 — `CSPK Kỳ Anh K85`)**: Cấm cộng đúp $Q_{sau MBA}$ tại đoạn 3.4; tính động từ cấu trúc tuyến.
+7. **`BUG-07` (WB07 — Cân bằng CSPK/SVG)**: Cấm cộng đúp $Q_{sau MBA}$ tại đoạn 3.4; tính động từ cấu trúc tuyến.
 8. **`BUG-08` (WB07 — `CSPK 4 đoạn 3x630mm2`)**: Khóa chặt `cable_id` với `CatalogDB` (tránh hụt `+10.20 MVAr` dung kháng do gán nhầm dây trên không).
 9. **`BUG-09` (WB08 — `Bang tinh tiep dia tuabin TH`)**: Sửa dấu `-0.15*(L/W)+5.5` (Schwarz), sửa ngoặc `LN(8*L/d)-1` (giếng khoan sâu, giảm sai số `13.0%`), gắn đúng địa chất từng tuabin (`TB3–TB5`), kiểm tra đồng thời `OEM ≤ 10 Ω`, `< 4 Ω`, và `Em ≤ Utx, Es ≤ Ub` (IEEE 80-2013).
 10. **`BUG-10` (WB08 — `earthing caculation (1).xls`)**: Chuẩn IEEE 80-2013: $h_0 = 1.0\text{ m}$, $K_i = 0.644 + 0.148n$, tường minh $S_f \cdot D_f$.
@@ -133,14 +133,14 @@ Mọi Engine trong `backend/tests/test_golden_cases.py` bắt buộc vượt qua
 
 | Workbook | Ca kiểm chứng chuẩn | Kết quả Đã xác minh | Sai số cho phép |
 | :---: | :--- | :--- | :---: |
-| **WB01** | Cáp ngầm 500kV Ninh Sơn ($10.07\text{ km}\times 2$) | $C_1 = 0.1893\ \mu\text{F/km}$, $Z_c = 28.68\ \Omega$, $Q_c = 299.47\text{ MVAr}$ | $< 0.2\%$ |
+| **WB01** | Cáp ngầm 500 kV Mẫu ($10.07\text{ km}\times 2$) | $C_1 = 0.1893\ \mu\text{F/km}$, $Z_c = 28.68\ \Omega$, $Q_c = 299.47\text{ MVAr}$ | $< 0.2\%$ |
 | **WB02** | Tổn thất điện môi 220kV ($C=0.2\ \mu\text{F/km}$) | $W_d = 1.0137\text{ W/m}$ (sửa lỗi $10^{-6}$) | $< 0.2\%$ |
 | **WB03** | ZTT `3x300` Pb + Kẹp cáp IEC 61914 ($80\text{ kA}, 0.1\text{ m}$) | $I_{AD,Cu}=42.925\text{ kA}$, $I_{SC,Pb}=10.32\text{ kA}$, $F_{trefoil}=11.08\text{ kN/m}$ | $< 0.5\%$ |
 | **WB04** | SVL 500kV ($L_{sec}=0.45\text{ km}, \rho=100$) | $D_e = 931.3\text{ m}$, $E_{s,norm}=91.9\text{ V}$, $E_{s,fault}=4.89\text{ kV}$ | $< 1.0\%$ |
 | **WB05** | Vầng quang 500kV (`ACSR 400/51`, $n=3$) & TRV | $E_{rms} = 16.83\text{ kV/cm} \le 18.90$; $\text{TRV} = 788.1\text{ kV}_p \le 817$ | $< 0.5\%$ |
-| **WB06** | Trung tính cách ly 35kV Thăng Hưng | $I_{c,tot} = 10.78\text{ A}$ ($9.41\text{ A}$ cáp + $1.37\text{ A}$ ĐZ) $\to$ cảnh báo $>10\text{ A}$ | $< 0.5\%$ |
-| **WB07** | Chênh lệch $Q_c$ 4 đoạn `3x630mm2` Kỳ Anh | $\Delta Q_c = +10{,}200.89\text{ kVAr}$ (`11,451.86` vs `1,250.97`) | $< 0.1\%$ |
-| **WB08** | Tiếp địa `TB1` Thăng Hưng + Giếng khoan sâu | $U_{tx,50}=459.3\text{ V}$, $U_{b,50}=1{,}489.2\text{ V}$; sửa ngoặc $R_{well} = 68.73\ \Omega$ | $< 0.5\%$ |
+| **WB06** | Trung tính cách ly 35 kV Mẫu | $I_{c,tot} = 10.78\text{ A}$ ($9.41\text{ A}$ cáp + $1.37\text{ A}$ ĐZ) $\to$ cảnh báo $>10\text{ A}$ | $< 0.5\%$ |
+| **WB07** | Chênh lệch $Q_c$ 4 đoạn `3x630mm2` 35 kV Mẫu | $\Delta Q_c = +10{,}200.89\text{ kVAr}$ (`11,451.86` vs `1,250.97`) | $< 0.1\%$ |
+| **WB08** | Tiếp địa `TB1` 35 kV Mẫu + Giếng khoan sâu | $U_{tx,50}=459.3\text{ V}$, $U_{b,50}=1{,}489.2\text{ V}$; sửa ngoặc $R_{well} = 68.73\ \Omega$ | $< 0.5\%$ |
 | **WB09** | Cardano `ACSR 120/19` & `OPGW-57/70` | Residual $= 2.84\times 10^{-14}$; `OPGW-57@0.35s=8.77 kA`, `OPGW-70@0.5s=9.40 kA` | $< 0.2\%$ |
 | **WB10** | Giải IRR Bisection/Brent (Wind 50MW) | Hội tụ $18.13\%$ (không `NaN`, không phân kỳ) | $< 0.05\%$ |
 

@@ -115,15 +115,16 @@ def init_home_center_db() -> None:
 
         seed_projects = [
             (
-                "proj_ninh_son", "NS-500KV-2026", "TBA 500kV Ninh Sơn & Cáp ngầm 500/220kV",
+                "proj_sample_500kv", "PRJ-500KV-01", "Dự án Mẫu 500 kV — TBA & Cáp ngầm Siêu cao áp",
                 "Tính toán thông số cáp ngầm 10.07km x 2 mạch, dòng tải IEC 60287, SVL 500kV, quá độ TRV/RRRV & vầng quang ACSR 400/51.",
                 "500/220 kV", "TBA & Cáp Siêu cao áp", "team", "u_admin", "KS. Nguyễn Minh Đức",
                 json.dumps({
-                    "schema_version": "3.0.0",
+                    "schema_version": "3.2.0",
                     "context": {
-                        "project_name": "TBA 500kV Ninh Sơn & Cáp ngầm 500/220kV",
-                        "project_code": "NS-500KV-2026",
+                        "project_name": "Dự án Mẫu 500 kV — TBA & Cáp ngầm Siêu cao áp",
+                        "project_code": "PRJ-500KV-01",
                         "engineer": "KS. Nguyễn Minh Đức",
+                        "route_type": "onshore_cable",
                         "Un_kV": 500, "Um_kV": 550, "f_Hz": 50,
                         "Isc_3p_kA": 40, "Isc_1p_kA": 35, "Ik2E_kA": 8.47,
                         "X_R_ratio": 14.1, "T_amb_C": 25, "rho_soil_ohm_m": 100,
@@ -133,15 +134,16 @@ def init_home_center_db() -> None:
                 }, ensure_ascii=False),
             ),
             (
-                "proj_thang_hung", "TH-35KV-2026", "Nhà máy Điện gió Thăng Hưng — Mạng 35kV & Tiếp địa",
-                "Kiểm tra tổn thất BFS, dòng điện dung trung tính cách ly 35kV (Ic=10.78A), tiếp địa 7 móng Tuabin (TB1 + giếng khoan) & ĐZ 110kV.",
+                "proj_sample_35kv", "PRJ-35KV-01", "Dự án Mẫu 35 kV — Điện gió Trên bờ, Mạng thu gom & Tiếp địa",
+                "Kiểm tra tổn thất BFS, dòng điện dung trung tính cách ly 35kV (QCVN 26:2025), ngắn mạch IEC 60949, tiếp địa Tuabin 2 lớp đất & ĐZ 110kV.",
                 "110/35 kV", "Điện gió Trên bờ", "team", "u_eng1", "KS. Trần Thị Lan Anh",
                 json.dumps({
-                    "schema_version": "3.0.0",
+                    "schema_version": "3.2.0",
                     "context": {
-                        "project_name": "Nhà máy Điện gió Thăng Hưng — Mạng 35kV & Tiếp địa",
-                        "project_code": "TH-35KV-2026",
+                        "project_name": "Dự án Mẫu 35 kV — Điện gió Trên bờ, Mạng thu gom & Tiếp địa",
+                        "project_code": "PRJ-35KV-01",
                         "engineer": "KS. Trần Thị Lan Anh",
+                        "route_type": "onshore_cable",
                         "Un_kV": 35, "Um_kV": 40.5, "f_Hz": 50,
                         "Isc_3p_kA": 25, "Isc_1p_kA": 8.5, "Ik2E_kA": 8.47,
                         "X_R_ratio": 12.0, "T_amb_C": 28, "rho_soil_ohm_m": 147,
@@ -151,19 +153,20 @@ def init_home_center_db() -> None:
                 }, ensure_ascii=False),
             ),
             (
-                "proj_ky_anh", "KA-DPPA-2026", "Điện gió Kỳ Anh 100MW — Cân bằng CSPK/SVG & Tài chính DPPA",
-                "Kiểm toán 4 đoạn cáp ngầm 3x630mm² (+10.20 MVAr), tối ưu SVG ±25 MVAr tại POC (TT 05/2025) & phân tích IRR/FIRR/EIRR 6 cấu hình DPPA.",
-                "220/35 kV", "CSPK & Tài chính DPPA", "team", "u_eng2", "ThS. Lê Hoàng Nam",
+                "proj_sample_66kv_sea", "PRJ-66KV-SEA", "Dự án Mẫu 66 kV Biển — Cáp ngầm biển, CSPK/SVG & DPPA",
+                "Cáp ngầm biển DNV-RP-F401, kiểm toán cân bằng CSPK & tối ưu SVG ±25 MVAr tại POC (TT 05/2025) & phân tích IRR/FIRR/EIRR 6 cấu hình DPPA.",
+                "220/66/35 kV", "Điện gió Biển & DPPA", "team", "u_eng2", "ThS. Lê Hoàng Nam",
                 json.dumps({
-                    "schema_version": "3.0.0",
+                    "schema_version": "3.2.0",
                     "context": {
-                        "project_name": "Điện gió Kỳ Anh 100MW — Cân bằng CSPK/SVG & Tài chính DPPA",
-                        "project_code": "KA-DPPA-2026",
+                        "project_name": "Dự án Mẫu 66 kV Biển — Cáp ngầm biển, CSPK/SVG & DPPA",
+                        "project_code": "PRJ-66KV-SEA",
                         "engineer": "ThS. Lê Hoàng Nam",
-                        "Un_kV": 220, "Um_kV": 245, "f_Hz": 50,
+                        "route_type": "submarine_cable",
+                        "Un_kV": 66, "Um_kV": 72.5, "f_Hz": 50,
                         "Isc_3p_kA": 31.5, "Isc_1p_kA": 25.0, "Ik2E_kA": 8.47,
                         "X_R_ratio": 14.1, "T_amb_C": 25, "rho_soil_ohm_m": 100,
-                        "rho_T_K_m_W": 1.0, "t_fault_s": 0.5, "neutral_mode": "solid",
+                        "rho_T_K_m_W": 0.75, "t_fault_s": 0.5, "neutral_mode": "ngr",
                     },
                     "module_inputs": {}, "module_results": {}, "stale_modules": {}, "overrides": {},
                 }, ensure_ascii=False),
@@ -179,9 +182,9 @@ def init_home_center_db() -> None:
         cur.executemany(
             "INSERT INTO activity_logs (id, user_name, action, target_name, created_at) VALUES (?, ?, ?, ?, ?)",
             [
-                (str(uuid.uuid4()), "KS. Nguyễn Minh Đức", "khởi tạo dự án mẫu", "TBA 500kV Ninh Sơn & Cáp ngầm 500/220kV", now),
-                (str(uuid.uuid4()), "KS. Trần Thị Lan Anh", "chia sẻ dự án nhóm", "Nhà máy Điện gió Thăng Hưng — Mạng 35kV & Tiếp địa", now),
-                (str(uuid.uuid4()), "ThS. Lê Hoàng Nam", "cập nhật mô hình DPPA", "Điện gió Kỳ Anh 100MW — Cân bằng CSPK/SVG & Tài chính DPPA", now),
+                (str(uuid.uuid4()), "KS. Nguyễn Minh Đức", "khởi tạo dự án mẫu", "Dự án Mẫu 500 kV — TBA & Cáp ngầm Siêu cao áp", now),
+                (str(uuid.uuid4()), "KS. Trần Thị Lan Anh", "chia sẻ dự án nhóm", "Dự án Mẫu 35 kV — Điện gió Trên bờ, Mạng thu gom & Tiếp địa", now),
+                (str(uuid.uuid4()), "ThS. Lê Hoàng Nam", "cập nhật mô hình DPPA", "Dự án Mẫu 66 kV Biển — Cáp ngầm biển, CSPK/SVG & DPPA", now),
             ],
         )
         con.commit()

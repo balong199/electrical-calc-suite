@@ -49,7 +49,7 @@ WB_MAPPING_RULES = [
     ("WB04", ["svl", "dong tai_cap", "500kv_220kv"]),
     ("WB05", ["quado", "trv", "rrrv", "tov", "mov"]),
     ("WB06", ["ton that dien ap", "tinh tt dien ap", "ohmic loss"]),
-    ("WB07", ["cspk", "ky anh"]),
+    ("WB07", ["cspk", "svg", "poc", "reactive"]),
     ("WB08", ["tiep dia", "earthing", "noi dat"]),
     ("WB09", ["duong_day", "duong day", "ieee_iec_qcvn"]),
     ("WB10", ["dppa", "irr_firr_eirr", "ptkkt"]),

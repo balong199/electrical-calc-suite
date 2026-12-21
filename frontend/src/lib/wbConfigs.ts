@@ -46,7 +46,7 @@ export const WORKBOOK_META: Record<WorkbookId, WorkbookMeta> = {
   WB03: {
     id: "WB03", shortName: "Ngắn mạch PL5/6/9", title: "WB03 — Ngắn mạch Lõi cáp (PL5), Màn chắn (PL6), Dây nối đất & Kẹp cáp (PL9)",
     standards: "IEC 60949 (β=234.5), IEC 60724, DNV-RP-F401, IEC 61914:2021",
-    excelRef: "Halcom PL5/PL6/PL9 & CYMCAP_Short_Circuit_Comprehensive.xlsx",
+    excelRef: "IEC 60949 PL5/PL6/PL9 & CYMCAP Short-Circuit Standard Template",
     catalogSource: "cables", defaultSweepParam: "t_fault_s",
     sliders: [
       { param: "t_fault_s", label: "Thời gian cắt t", unit: "s", min: 0.2, max: 3.0, step: 0.1, sweepMin: 0.2, sweepMax: 3.0 },
@@ -87,7 +87,7 @@ export const WORKBOOK_META: Record<WorkbookId, WorkbookMeta> = {
   WB07: {
     id: "WB07", shortName: "CSPK & SVG tại POC", title: "WB07 — Cân bằng CSPK & Tối ưu SVG tại POC",
     standards: "TT 05/2025/TT-BCT (±0.33 Pn, cosφ = 0.95)",
-    excelRef: "CSPK_Tính toán ĐG Kỳ Anh.xlsx (Cap100..Cap01)",
+    excelRef: "CSPK & SVG Optimization Template (Cap100..Cap01 — TT 05/2025)",
     defaultSweepParam: "svg_installed_MVAr",
     sliders: [
       { param: "svg_installed_MVAr", label: "Dung lượng SVG (±)", unit: "MVAr", min: 5, max: 50, step: 1, sweepMin: 5, sweepMax: 50 },

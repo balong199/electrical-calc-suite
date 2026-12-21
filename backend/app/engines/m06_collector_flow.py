@@ -32,7 +32,7 @@ class CollectorBranch(BaseModel):
     Q_gen_MVAr: float = Field(0.0)
 
 
-def default_thang_hung_branches() -> List[CollectorBranch]:
+def default_collector_35kv_branches() -> List[CollectorBranch]:
     return [
         CollectorBranch(branch_id="C1_TBA_WTG1", from_node="TBA_35kV", to_node="WTG1", line_type="cable", material="Al", length_km=0.95, R20_ohm_km=0.0778, X_ohm_km=0.109, C0_uF_km=0.270, I_amp_A=470.0, P_gen_MW=5.5, Q_gen_MVAr=0.0),
         CollectorBranch(branch_id="C2_WTG1_WTG2", from_node="WTG1", to_node="WTG2", line_type="cable", material="Al", length_km=0.88, R20_ohm_km=0.1000, X_ohm_km=0.114, C0_uF_km=0.270, I_amp_A=415.0, P_gen_MW=5.5, Q_gen_MVAr=0.0),
@@ -52,7 +52,7 @@ class M06Input(BaseModel):
     Ik2E_kA: float = Field(8.47, ge=0)
     phase2_extra_Ic_A: float = Field(0.0, ge=0)
     power_scale: float = Field(1.0, ge=0.0, le=2.0)
-    branches: List[CollectorBranch] = Field(default_factory=default_thang_hung_branches)
+    branches: List[CollectorBranch] = Field(default_factory=default_collector_35kv_branches)
 
 
 def calculate_m06(inp: M06Input) -> ModuleCalcResponse:

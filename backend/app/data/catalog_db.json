@@ -2,9 +2,9 @@
   "extracted_cables": [
     {
       "id": "REF_Generic_OEM_66kV_3x500",
-      "name": "[REF PDF] Generic / OEM 66kV 3x500mm² Cu XLPE Submarine (66kV and 35kV submarine cabl)",
+      "name": "[REF PDF] Generic / OEM 66kV 3x500mm² Cu XLPE Submarine (IEC 60287 / DNV-RP-F401)",
       "manufacturer": "Generic / OEM",
-      "source_file": "66kV and 35kV submarine cable specs for referene to Vinenergy project 400MW - Ky Anh Wind Power.pdf",
+      "source_file": "66kV_35kV_Submarine_Cable_Reference_Spec.pdf",
       "Un_kV": 66.0,
       "cores": 3,
       "conductor_material": "Cu",

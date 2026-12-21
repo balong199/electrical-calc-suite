@@ -49,12 +49,12 @@ class M01Input(BaseModel):
 
 def calculate_m01(inp: M01Input) -> ModuleCalcResponse:
     warnings: List[str] = []
-    # Halcom Bug #1 Guard: Check geometric consistency d_c ≈ 1.13*sqrt(S / k_fill)
+    # Geometry Consistency Guard: Check d_c ≈ 1.13*sqrt(S / k_fill)
     d_c_actual_mm = 2.0 * inp.r_c_mm
     d_c_est_mm = 1.13 * safe_sqrt(safe_div(inp.section_mm2, 0.85, 1.0))
     if d_c_est_mm > 0 and abs(d_c_actual_mm - d_c_est_mm) / d_c_est_mm > 0.35:
         warnings.append(
-            f"Cảnh báo nhất quán hình học (Halcom Bug #1): Đường kính lõi d_c = {d_c_actual_mm:.1f} mm lệch >35% so với tiết diện S = {inp.section_mm2:.0f} mm² (ước tính chuẩn d_c ≈ {d_c_est_mm:.1f} mm). Hãy kiểm tra lại CatalogDB."
+            f"Cảnh báo nhất quán hình học (IEC 60287): Đường kính lõi d_c = {d_c_actual_mm:.1f} mm lệch >35% so với tiết diện S = {inp.section_mm2:.0f} mm² (ước tính chuẩn d_c ≈ {d_c_est_mm:.1f} mm). Hãy kiểm tra lại CatalogDB."
         )
     U_V = inp.Un_kV * 1e3
     U_ph_V = U_V / math.sqrt(3.0)

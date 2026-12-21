@@ -135,7 +135,7 @@
           "max_col": 10,
           "preview": [
             "SHEET 3: TÍNH TOÁN KHÁNG TRUNG TÍNH (Xn) & THỜI GIAN CHẾT ĐÓNG LẶP LẠI (Tdead - 50Hz)",
-            "Tham chiếu: Cẩm nang PECC2 (tr.3–11), EVNPECC4 Tập 2.3.1 (hệ số 50Hz K_arc = 60/50 = 1.2) & IEEE C37.104",
+            "Tham chiếu: Sổ tay kỹ thuật Hệ thống điện (tr.3–11), Tài liệu kỹ thuật 500 kV chuẩn IEC/IEEE (hệ số 50Hz K_arc = 60/50 = 1.2) & IEEE C37.104",
             "PHẦN A. TÍNH TOÁN KHÁNG BÙ NGANG & KHÁNG TRUNG TÍNH (Xn, XnDZ) ĐỂ TRIỆT TIÊU HỒ QUANG THỨ CẤP"
           ]
         },
@@ -145,7 +145,7 @@
           "max_col": 10,
           "preview": [
             "SHEET 4: TÍNH TOÁN ĐIỆN TRỞ ĐÓNG (CLR - CLOSING RESISTOR) CHO MÁY CẮT 500kV / 220kV",
-            "Tham chiếu: Cẩm nang PECC2 (tr.12–28) & IEC 60071-1/2. Đánh giá quá điện áp đóng cắt (SOV) và tự động đề xuất nấc CLR kh",
+            "Tham chiếu: Sổ tay kỹ thuật Hệ thống điện (tr.12–28) & IEC 60071-1/2. Đánh giá quá điện áp đóng cắt (SOV) và tự động đề xuất nấc CLR kh",
             "PHẦN A. TÍNH TOÁN GIẢI TÍCH QUÁ ÁP ĐÓNG CẮT & LỰA CHỌN ĐIỆN TRỞ ĐÓNG CLR (NHẬP THỦ CÔNG)"
           ]
         },
@@ -165,7 +165,7 @@
           "max_col": 9,
           "preview": [
             "SHEET 6: TÍNH TOÁN MOV BỘ TỤ BÙ DỌC — NỘI SUY ĐẶC TUYẾN V-I & MỨC HẤP THỤ NĂNG LƯỢNG",
-            "Tham chiếu: Cẩm nang PECC2 (tr.59–76) & IEEE Std 824 / IEC 60143-2",
+            "Tham chiếu: Sổ tay kỹ thuật Hệ thống điện (tr.59–76) & IEEE Std 824 / IEC 60143-2",
             "PHẦN A. THÔNG SỐ BỘ TỤ BÙ DỌC & NỘI SUY ĐẶC TUYẾN VOLT-AMPERE (V-I) CHO EMTP"
           ]
         },
@@ -175,7 +175,7 @@
           "max_col": 15,
           "preview": [
             "SHEET 7: TÍNH TOÁN CHỌN MÁY CẮT TBA 500kV/220kV/35kV, KHÁNG HẠN CHẾ DÒNG & THIẾT BỊ TRUNG TÍNH 110kV",
-            "Tham chiếu: EVNPECC4 Tập 2.3.1 (TBA 500kV Ninh Sơn), QCVN 26:2025/BCT, TT 05/2025/TT-BCT, VB 3202/EVNNPT-KT, QĐ 110/QĐ-H",
+            "Tham chiếu: Tài liệu kỹ thuật 500 kV chuẩn IEC/IEEE (Dự án Mẫu 500 kV), QCVN 26:2025/BCT, TT 05/2025/TT-BCT, VB 3202/EVNNPT-KT, QĐ 110/QĐ-H",
             "PHẦN A. CHỌN & KIỂM TRA 6 ĐIỀU KIỆN MÁY CẮT TRẠM BIẾN ÁP 500kV / 220kV / 35kV (I_lvcb, I''_N, i_xk, B_N)"
           ]
         },
@@ -256,7 +256,7 @@
           "max_col": 10,
           "preview": [
             "SHEET 3: TÍNH TOÁN KHÁNG TRUNG TÍNH (Xn) & THỜI GIAN CHẾT ĐÓNG LẶP LẠI (Tdead)",
-            "Tham chiếu: Cẩm nang PECC2 (trang 3–11) & IEEE C37.104. Lưu ý: Tuyến thuần cáp ngầm thường khóa tự động đóng lại (AR); t",
+            "Tham chiếu: Sổ tay kỹ thuật Hệ thống điện (trang 3–11) & IEEE C37.104. Lưu ý: Tuyến thuần cáp ngầm thường khóa tự động đóng lại (AR); t",
             "PHẦN A. TÍNH TOÁN KHÁNG BÙ NGANG & KHÁNG TRUNG TÍNH (Xn, XnDZ) ĐỂ TRIỆT TIÊU HỒ QUANG THỨ CẤP"
           ]
         },
@@ -266,7 +266,7 @@
           "max_col": 10,
           "preview": [
             "SHEET 4: TÍNH TOÁN ĐIỆN TRỞ ĐÓNG (CLR - CLOSING RESISTOR) CHO MÁY CẮT CÁP NGẦM 220kV / 500kV",
-            "Tham chiếu: Cẩm nang PECC2 (trang 12–28) & IEC 60071-1/2. Đánh giá quá điện áp đóng cắt (SOV) khi đóng lặp lại (có & khô",
+            "Tham chiếu: Sổ tay kỹ thuật Hệ thống điện (trang 12–28) & IEC 60071-1/2. Đánh giá quá điện áp đóng cắt (SOV) khi đóng lặp lại (có & khô",
             "PHẦN A. TÍNH TOÁN GIẢI TÍCH QUÁ ÁP ĐÓNG CẮT & LỰA CHỌN ĐIỆN TRỞ ĐÓNG CLR (NHẬP THỦ CÔNG)"
           ]
         },
@@ -276,7 +276,7 @@
           "max_col": 10,
           "preview": [
             "SHEET 5: TÍNH TOÁN QUÁ ĐIỆN ÁP TẠM THỜI (TOV) & KIỂM TRA CHỐNG SÉT VAN (CSV)",
-            "Tham chiếu: Cẩm nang PECC2 (trang 29–58), IEC 60071-2, IEC 60099-4 & QCVN 26:2025/BCT. Gồm Ferranti cáp ngầm, Hệ số chạm",
+            "Tham chiếu: Sổ tay kỹ thuật Hệ thống điện (trang 29–58), IEC 60071-2, IEC 60099-4 & QCVN 26:2025/BCT. Gồm Ferranti cáp ngầm, Hệ số chạm",
             "PHẦN A. TÍNH TOÁN GIẢI TÍCH TOV CÁP NGẦM (HIỆU ỨNG FERRANTI + CHẠM ĐẤT 1 PHA + SA THẢI PHỤ TẢI)"
           ]
         },
@@ -286,7 +286,7 @@
           "max_col": 9,
           "preview": [
             "SHEET 6: TÍNH TOÁN MOV BỘ TỤ BÙ DỌC — NỘI SUY ĐẶC TUYẾN V-I & MỨC HẤP THỤ NĂNG LƯỢNG",
-            "Tham chiếu: Cẩm nang PECC2 (trang 59–76, file MOV Tu bu doc.xlsx) & IEEE Std 824 / IEC 60143-2. Dùng cho tuyến có bù dọc",
+            "Tham chiếu: Sổ tay kỹ thuật Hệ thống điện (trang 59–76, file MOV Tu bu doc.xlsx) & IEEE Std 824 / IEC 60143-2. Dùng cho tuyến có bù dọc",
             "PHẦN A. THÔNG SỐ BỘ TỤ BÙ DỌC & NỘI SUY ĐẶC TUYẾN VOLT-AMPERE (V-I) CHO EMTP (TRANG 63–64 PECC2)"
           ]
         },
@@ -304,7 +304,7 @@
       "error": null
     },
     {
-      "filename": "CSPK_Tính toán ĐG Kỳ Anh.xlsx",
+      "filename": "CSPK_Mau_Chuan_35kV_220kV.xlsx",
       "size_kb": 1411.2,
       "ext": ".xlsx",
       "mapped_workbooks": [
@@ -316,7 +316,7 @@
           "max_row": 95,
           "max_col": 28,
           "preview": [
-            "Tổn thất qua MBA tăng áp chính NMĐG Kỳ Anh",
+            "Tổn thất qua MBA tăng áp chính Dự án Mẫu 35/220 kV",
             "STT | Nội dung | Đơn vị | Giá trị tương ứng P/Pn",
             "1 | 0.9 | 0.8 | 0.7 | 0.6 | 0.5"
           ]
@@ -336,7 +336,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 100.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -346,7 +346,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 90.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -356,7 +356,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 80.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -366,7 +366,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 70.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -376,7 +376,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 60.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -386,7 +386,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 50.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -396,7 +396,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 40.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -406,7 +406,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 30.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -416,7 +416,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 20.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -426,7 +426,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 10.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -436,7 +436,7 @@
           "max_row": 191,
           "max_col": 16384,
           "preview": [
-            "Phụ lục: Tính toán tổn thất trên đường dây trung thế NMĐG Kỳ Anh",
+            "Phụ lục: Tính toán tổn thất trên đường dây trung thế Dự án Mẫu 35/220 kV",
             "Trường hợp công suất tác dụng phát 1.0% công suất định mức",
             "STT | Đường dây trung thế | Chiều \ndài \n(m) | Loại dây | Điện trở DC \nở 20oC,\n(W/km) | Điện dung\nC (mF/km)"
           ]
@@ -1068,7 +1068,7 @@
           "max_col": 10,
           "preview": [
             "BẢNG TỔNG HỢP TÍNH TOÁN, NỘI SUY & BIỂU ĐỒ ĐƯỜNG DÂY TẢI ĐIỆN (IEEE / IEC / QCVN)",
-            "Mẫu tính toán chuẩn áp dụng cho mọi dự án (22 – 500 kV) | Hồ sơ tham chiếu & rà soát: Nhà máy điện gió Thăng Hưng (Q2.2 ",
+            "Mẫu tính toán chuẩn áp dụng cho mọi dự án (22 – 500 kV) | Hồ sơ tham chiếu & rà soát: Dự án Mẫu Điện gió 35 kV ",
             "THÔNG TIN DỰ ÁN & HƯỚNG DẪN ÁP DỤNG CHO DỰ ÁN BẤT KỲ TRONG TƯƠNG LAI"
           ]
         },
@@ -1089,7 +1089,7 @@
           "preview": [
             "2. TÍNH TOÁN KHẢ NĂNG CHỊU DÒNG NGẮN MẠCH DÂY CHỐNG SÉT / OPGW (QCVN 26:2025 / IEC 60949 / IEEE 80)",
             "Rà soát Phụ lục 2 (Trang 96) + Tính giải tích K (IEC 60949) + Đường cong ổn định nhiệt I_cp(t) + 2 Biểu đồ tương quan (2",
-            "A. RÀ SOÁT OPGW-57 DỰ ÁN THĂNG HƯNG (35 kV) THEO CÁC KỊCH BẢN THỜI GIAN CẮT TRONG HỒ SƠ"
+            "A. RÀ SOÁT OPGW-57 DỰ ÁN MẪU 35 kV (35 kV) THEO CÁC KỊCH BẢN THỜI GIAN CẮT TRONG HỒ SƠ"
           ]
         },
         {
@@ -1119,7 +1119,7 @@
           "preview": [
             "5. TÍNH TOÁN NỐI ĐẤT ĐƯỜNG DÂY TẢI ĐIỆN (QCVN 26:2025/BCT / IEEE Std 80 / IEC 62305)",
             "Rà soát TĐ4x30HC-4 (Trang 108) + Nội suy tự động μ(n) + Hiệu quả hóa chất San-Earth theo ρ (100 – 5000 Ω·m) + 2 Biểu đồ ",
-            "A. RÀ SOÁT CHI TIẾT HỆ THỐNG NỐI ĐẤT DỰ ÁN THĂNG HƯNG — TĐ4x30HC-4 (ρ = 500 Ω·m, SAN-EARTH)"
+            "A. RÀ SOÁT CHI TIẾT HỆ THỐNG NỐI ĐẤT DỰ ÁN MẪU 35 kV — TĐ4x30HC-4 (ρ = 500 Ω·m, SAN-EARTH)"
           ]
         },
         {
@@ -1238,7 +1238,7 @@
           "max_row": 65,
           "max_col": 16372,
           "preview": [
-            "BẢNG TÍNH TỔN THẤT ĐIỆN ÁP VÀ KHẢ NĂNG MANG TẢI ĐZ 35KV NHÀ MÁY ĐIỆN GIÓ THĂNG HƯNG GĐ2",
+            "BẢNG TÍNH TỔN THẤT ĐIỆN ÁP VÀ KHẢ NĂNG MANG TẢI ĐZ 35KV Dự án Mẫu Điện gió 35 kV ",
             "STT | From | To | Chiều dài tuyến (m) | Chiều dài cáp | Dòng mang tải tính toán (A)",
             "Mô tả | số sợi 1 pha | tiết diện | R (Ω/km) | X (Ω/km)"
           ]
@@ -1248,7 +1248,7 @@
           "max_row": 67,
           "max_col": 16372,
           "preview": [
-            "BẢNG TÍNH TỔN THẤT ĐIỆN ÁP VÀ KHẢ NĂNG MANG TẢI ĐZ 35KV NHÀ MÁY ĐIỆN GIÓ THĂNG HƯNG",
+            "BẢNG TÍNH TỔN THẤT ĐIỆN ÁP VÀ KHẢ NĂNG MANG TẢI ĐZ 35KV Dự án Mẫu Điện gió 35 kV ",
             "STT | From | To | Chiều dài tuyến (m) | Chiều dài cáp | Dòng mang tải tính toán (A)",
             "Mô tả | số sợi 1 pha | tiết diện | R (Ω/km) | X (Ω/km)"
           ]
@@ -1290,7 +1290,7 @@
       "sections_mm2": []
     },
     {
-      "filename": "66kV and 35kV submarine cable specs for referene to Vinenergy project 400MW - Ky Anh Wind Power.pdf",
+      "filename": "66kV_35kV_Submarine_Cable_Reference_Spec.pdf",
       "manufacturer": "Generic / OEM",
       "is_submarine": true,
       "voltages": [

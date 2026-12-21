@@ -226,10 +226,10 @@ def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcR
             {"value": "Steel", "label": "Thép mạ kẽm (K=78, β=202)"},
         ]
 
-        # Tab 1: PL5_NganMach_LoiCap (Halcom PL5 fixed: beta=234.5, clear labels, 0.2/0.5/1.0/3.0s table)
+        # Tab 1: PL5_NganMach_LoiCap (IEC 60949: beta=234.5, clear labels, 0.2/0.5/1.0/3.0s table)
         s_pl5: List[ExcelRowModel] = [
-            _group_row(1, "PHỤ LỤC PL5: DÒNG NGẮN MẠCH LÕI DẪN — IEC 60949:2008/2023 (ĐÃ SỬA LỖI HALCOM β = 234.5 K)", 6),
-            ExcelRowModel(row_id="m03_p5_1", row_num=2, cells=[_cell_lbl("A2", "Vật liệu lõi"), _cell_lbl("B2", "Vật liệu lõi dẫn (IEC 60949 Bảng I)"), _cell_in("C2", inputs.get("conductor_material"), "conductor_material", "", "select", mat_cond_opts), _cell_lbl("D2", "-"), _cell_lbl("E2", f"K = {o['K_cond']} · β = {o['beta_cond']} K (Sửa lỗi Halcom β=234)"), _cell_st("F2", "PASS")]),
+            _group_row(1, "PHỤ LỤC PL5: DÒNG NGẮN MẠCH LÕI DẪN — IEC 60949:2008/2023 (CHUẨN β = 234.5 K)", 6),
+            ExcelRowModel(row_id="m03_p5_1", row_num=2, cells=[_cell_lbl("A2", "Vật liệu lõi"), _cell_lbl("B2", "Vật liệu lõi dẫn (IEC 60949 Bảng I)"), _cell_in("C2", inputs.get("conductor_material"), "conductor_material", "", "select", mat_cond_opts), _cell_lbl("D2", "-"), _cell_lbl("E2", f"K = {o['K_cond']} · β = {o['beta_cond']} K (IEC 60949 Bảng I)"), _cell_st("F2", "PASS")]),
             ExcelRowModel(row_id="m03_p5_2", row_num=3, cells=[_cell_lbl("A3", "S_lõi"), _cell_lbl("B3", "Tiết diện danh định lõi dẫn S"), _cell_in("C3", inputs.get("S_cond_mm2"), "S_cond_mm2", "mm²"), _cell_lbl("D3", "mm²"), _cell_lbl("E3", f"Đường kính lõi chuẩn d_c ≈ {o['d_c_est_mm']} mm"), _cell_st("F3", "PASS")]),
             ExcelRowModel(row_id="m03_p5_3", row_num=4, cells=[_cell_lbl("A4", "θ_i (lõi)"), _cell_lbl("B4", "Nhiệt độ làm việc ban đầu lõi dẫn θ_i"), _cell_in("C4", inputs.get("theta_i_cond_C"), "theta_i_cond_C", "°C"), _cell_lbl("D4", "°C"), _cell_lbl("E4", "Nhãn Lõi dẫn (90°C XLPE — sửa nhãn nhầm màn chắn)"), _cell_st("F4", "PASS")]),
             ExcelRowModel(row_id="m03_p5_4", row_num=5, cells=[_cell_lbl("A5", "θ_f (lõi)"), _cell_lbl("B5", "Nhiệt độ ngắn mạch cho phép tối đa lõi dẫn θ_f"), _cell_in("C5", inputs.get("theta_f_cond_C"), "theta_f_cond_C", "°C"), _cell_lbl("D5", "°C"), _cell_lbl("E5", "250°C XLPE HVAC / 160°C PVC (IEC 60724)"), _cell_st("F5", "PASS")]),
@@ -254,14 +254,14 @@ def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcR
 
         # Tab 2: PL6_NganMach_ManChan_Giap (Sec 5.3 / Sec 6.1 true epsilon & DNV-RP-F401)
         s_pl6 = [
-            _group_row(1, "PHỤ LỤC PL6: NGẮN MẠCH MÀN CHẮN / VỎ KIM LOẠI & GIÁP THÉP (SỬA LỖI HALCOM GÁN CỨNG ε=1.2)", 6),
+            _group_row(1, "PHỤ LỤC PL6: NGẮN MẠCH MÀN CHẮN / VỎ KIM LOẠI & GIÁP THÉP (IEC 60949 MỤC 5.3 / 6.1)", 6),
             ExcelRowModel(row_id="m03_s0", row_num=2, cells=[_cell_lbl("A2", "Nhánh IEC"), _cell_lbl("B2", "Chế độ tính hệ số phi đoạn nhiệt ε (IEC 60949)"), _cell_in("C2", inputs.get("sheath_type"), "sheath_type", "", "select", sh_type_opts), _cell_lbl("D2", "-"), _cell_lbl("E2", "Mục 5.3 (sợi Cu) hoặc Mục 6.1 (vỏ ống/chì/nhôm)"), _cell_st("F2", "PASS")]),
             ExcelRowModel(row_id="m03_s1", row_num=3, cells=[_cell_lbl("A3", "Vật liệu vỏ"), _cell_lbl("B3", "Vật liệu màn chắn / vỏ kim loại"), _cell_in("C3", inputs.get("sheath_material"), "sheath_material", "", "select", sh_mat_opts), _cell_lbl("D3", "-"), _cell_lbl("E3", f"θ_i={inputs.get('theta_i_sheath_C')}°C → θ_f={inputs.get('theta_f_sheath_C')}°C"), _cell_st("F3", "PASS")]),
             ExcelRowModel(row_id="m03_s2", row_num=4, cells=[_cell_lbl("A4", "S_vỏ"), _cell_lbl("B4", "Tiết diện màn chắn / vỏ kim loại"), _cell_in("C4", inputs.get("S_sheath_mm2"), "S_sheath_mm2", "mm²"), _cell_lbl("D4", "mm²"), _cell_lbl("E4", f"I_AD,vỏ = {o['I_AD_sheath_kA']} kA"), _cell_st("F4", "PASS")]),
             ExcelRowModel(row_id="m03_s3", row_num=5, cells=[_cell_lbl("A5", "δ / S_1sợi"), _cell_lbl("B5", "Chiều dày vỏ ống δ (Mục 6.1)"), _cell_in("C5", inputs.get("delta_sheath_mm"), "delta_sheath_mm", "mm"), _cell_lbl("D5", "mm"), _cell_lbl("E5", f"S_1sợi = {inputs.get('S_1wire_mm2')} mm² (Mục 5.3) · F={inputs.get('F_thermal_contact')}"), _cell_st("F5", "PASS")]),
             ExcelRowModel(row_id="m03_s4", row_num=6, cells=[_cell_lbl("A6", "Chia dòng"), _cell_lbl("B6", "Phân dòng vỏ & giáp thép (DNV-RP-F401 Cáp biển)"), _cell_in("C6", inputs.get("share_mode"), "share_mode", "", "select", share_opts), _cell_lbl("D6", "-"), _cell_lbl("E6", f"S_giáp = {inputs.get('S_armour_mm2')} mm² ({inputs.get('armour_material')})"), _cell_st("F6", "PASS")]),
             ExcelRowModel(row_id="m03_s5", row_num=7, cells=[_cell_lbl("A7", "I_chạm đất"), _cell_lbl("B7", "Dòng ngắn mạch chạm đất tổng qua vỏ/giáp"), _cell_in("C7", inputs.get("Isc_earth_kA"), "Isc_earth_kA", "kA"), _cell_lbl("D7", "kA"), _cell_lbl("E7", f"Vỏ nhận {o['k_sheath_share']*100:.1f}% = {o['I_sheath_actual_kA']} kA · Giáp {o['k_armour_share']*100:.1f}%"), _cell_st("F7", res.checks[1].status)]),
-            ExcelRowModel(row_id="m03_s6", row_num=8, is_total=True, cells=[_cell_lbl("A8", "ε (thực)"), _cell_lbl("B8", "Hệ số phi đoạn nhiệt thực tính chuẩn IEC 60949"), _cell_fx("C8", o["epsilon_non_adiabatic"], "-", ft[1].latex, ft[1].substituted, "IEC 60949 Sec 5.3/6.1"), _cell_lbl("D8", "-"), _cell_lbl("E8", f"M = {o['M_factor']} (Lệch {o['epsilon_halcom_diff_pct']:+.1f}% so với Halcom gán cứng 1.2)"), _cell_st("F8", "PASS")]),
+            ExcelRowModel(row_id="m03_s6", row_num=8, is_total=True, cells=[_cell_lbl("A8", "ε (thực)"), _cell_lbl("B8", "Hệ số phi đoạn nhiệt thực tính chuẩn IEC 60949"), _cell_fx("C8", o["epsilon_non_adiabatic"], "-", ft[1].latex, ft[1].substituted, "IEC 60949 Sec 5.3/6.1"), _cell_lbl("D8", "-"), _cell_lbl("E8", f"M = {o['M_factor']} (Lệch {o['epsilon_ref12_diff_pct']:+.1f}% so với giả thiết ε=1.2)"), _cell_st("F8", "PASS")]),
             ExcelRowModel(row_id="m03_s7", row_num=9, is_total=True, cells=[_cell_lbl("A9", "I_SC,vỏ"), _cell_lbl("B9", "Khả năng chịu ngắn mạch phi đoạn nhiệt vỏ/màn chắn"), _cell_fx("C9", o["I_SC_sheath_kA"], "kA", ft[1].latex, ft[1].substituted, "IEC 60949 / DNV-RP-F401"), _cell_lbl("D9", "kA"), _cell_lbl("E9", f"So sánh I_vỏ = {o['I_sheath_actual_kA']} kA (Tại 3s: {o['I_SC_sheath_3s_kA']} kA)"), _cell_st("F9", res.checks[1].status)]),
         ]
 
@@ -272,7 +272,7 @@ def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcR
             ExcelRowModel(row_id="m03_e2", row_num=3, cells=[_cell_lbl("A3", "S_ECC"), _cell_lbl("B3", "Tiết diện dây nối đất lựa chọn"), _cell_in("C3", inputs.get("S_ecc_mm2"), "S_ecc_mm2", "mm²"), _cell_lbl("D3", "mm²"), _cell_lbl("E3", f"I_AD,ECC = {o['I_AD_ecc_kA']} kA @ {inputs.get('t_fault_s')} s"), _cell_st("F3", res.checks[3].status)]),
             ExcelRowModel(row_id="m03_e3", row_num=4, cells=[_cell_lbl("A4", "I_ECC"), _cell_lbl("B4", "Dòng ngắn mạch chạy qua dây nối đất"), _cell_in("C4", inputs.get("I_ecc_kA"), "I_ecc_kA", "kA"), _cell_lbl("D4", "kA"), _cell_lbl("E4", f"θ_actual,ECC = {o['theta_actual_ecc_C']} °C"), _cell_st("F4", res.checks[3].status)]),
             ExcelRowModel(row_id="m03_e4", row_num=5, is_total=True, cells=[_cell_lbl("A5", "S_min,ECC"), _cell_lbl("B5", "Tiết diện dây nối đất tối thiểu yêu cầu"), _cell_fx("C5", o["S_min_ecc_mm2"], "mm²", ft[2].latex, ft[2].substituted, "IEC 60949 / IEEE 80"), _cell_lbl("D5", "mm²"), _cell_lbl("E5", f"Chọn S_ECC = {inputs.get('S_ecc_mm2')} mm² ≥ {o['S_min_ecc_mm2']} mm²"), _cell_st("F5", res.checks[3].status)]),
-            _group_row(6, "PHỤ LỤC PL9B: ỔN ĐỊNH ĐỘNG & LỰC ĐIỆN ĐỘNG KẸP CÁP (IEC 61914:2021 — BỔ SUNG LỖI HALCOM #5)", 6),
+            _group_row(6, "PHỤ LỤC PL9B: ỔN ĐỊNH ĐỘNG & LỰC ĐIỆN ĐỘNG KẸP CÁP (IEC 61914:2021 — CHUẨN kN/m)", 6),
             ExcelRowModel(row_id="m03_c1", row_num=7, cells=[_cell_lbl("A7", "i_p"), _cell_lbl("B7", "Dòng ngắn mạch xung kích đỉnh i_p"), _cell_in("C7", inputs.get("i_peak_kA"), "i_peak_kA", "kA"), _cell_lbl("D7", "kA"), _cell_lbl("E7", "i_p ≈ 2.55 · I_k3"), _cell_st("F7", "PASS")]),
             ExcelRowModel(row_id="m03_c2", row_num=8, cells=[_cell_lbl("A8", "S_phase"), _cell_lbl("B8", "Khoảng cách tim pha S_phase"), _cell_in("C8", inputs.get("S_phase_m"), "S_phase_m", "m"), _cell_lbl("D8", "m"), _cell_lbl("E8", f"Bố trí: {inputs.get('formation')}"), _cell_st("F8", "PASS")]),
             ExcelRowModel(row_id="m03_c3", row_num=9, cells=[_cell_lbl("A9", "L_cleat"), _cell_lbl("B9", "Khoảng cách lắp đặt giữa các kẹp cáp"), _cell_in("C9", inputs.get("cleat_spacing_m"), "cleat_spacing_m", "m"), _cell_lbl("D9", "m"), _cell_lbl("E9", f"Bước kẹp tối đa L_cleat,max = {o['L_cleat_max_m']} m"), _cell_st("F9", "PASS" if float(inputs.get("cleat_spacing_m", 0.6)) <= float(o["L_cleat_max_m"]) else "FAIL")]),
@@ -280,12 +280,12 @@ def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcR
             ExcelRowModel(row_id="m03_c5", row_num=11, is_total=True, cells=[_cell_lbl("A11", "F_trefoil"), _cell_lbl("B11", "Lực điện động đơn vị (Trefoil / Flat)"), _cell_fx("C11", o["F_trefoil_kN_m"], "kN/m", ft[2].latex, ft[2].substituted, "IEC 61914"), _cell_lbl("D11", "kN/m"), _cell_lbl("E11", f"Flat = {o['F_flat_kN_m']} kN/m | Lực/kẹp = {o['F_per_cleat_kN']} kN"), _cell_st("F11", res.checks[2].status)]),
         ]
 
-        # Tab 4: LienKet_WB (DAG upstream linkage from WB01/WB02/WB09, replacing broken Halcom external links)
+        # Tab 4: LienKet_WB (DAG upstream linkage from WB01/WB02/WB09 — zero external broken links)
         s_link = [
-            _group_row(1, "LIÊN KẾT CHÉO DAG NỘI BỘ (THAY THẾ HOÀN TOÀN LINK NGOÀI BỊ GÃY TRONG FILE HALCOM)", 6),
+            _group_row(1, "LIÊN KẾT CHÉO DAG NỘI BỘ (ĐỒNG BỘ TRỰC TIẾP WB01 / WB02 / WB09 → WB03)", 6),
             ExcelRowModel(row_id="m03_l1", row_num=2, cells=[_cell_lbl("A2", "Loại tuyến"), _cell_lbl("B2", "Loại tuyến điện đang áp dụng (RouteType)"), _cell_in("C2", inputs.get("route_type"), "route_type", "", "select", route_opts), _cell_lbl("D2", "-"), _cell_lbl("E2", "Đồng bộ WB01 / WB02 / WB03 / WB06 / WB09"), _cell_st("F2", "PASS")]),
             ExcelRowModel(row_id="m03_l2", row_num=3, cells=[_cell_lbl("A3", "Nguồn liên kết"), _cell_lbl("B3", "Nguồn thừa kế S, vật liệu & θ_i (DAG)"), _cell_fx("C3", o["wb_link_source"], "-"), _cell_lbl("D3", "-"), _cell_lbl("E3", "Có thể Override trực tiếp bên dưới"), _cell_st("F3", "PASS")]),
-            ExcelRowModel(row_id="m03_l3", row_num=4, cells=[_cell_lbl("A4", "Override S"), _cell_lbl("B4", "Tiết diện lõi S (thừa kế WB01/WB02/WB09)"), _cell_in("C4", inputs.get("S_cond_mm2"), "S_cond_mm2", "mm²"), _cell_lbl("D4", "mm²"), _cell_lbl("E4", f"d_c ước tính ≈ {o['d_c_est_mm']} mm (Kiểm soát Halcom Bug #1)"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m03_l3", row_num=4, cells=[_cell_lbl("A4", "Override S"), _cell_lbl("B4", "Tiết diện lõi S (thừa kế WB01/WB02/WB09)"), _cell_in("C4", inputs.get("S_cond_mm2"), "S_cond_mm2", "mm²"), _cell_lbl("D4", "mm²"), _cell_lbl("E4", f"d_c ước tính ≈ {o['d_c_est_mm']} mm (Kiểm tra nhất quán IEC 60287)"), _cell_st("F4", "PASS")]),
             ExcelRowModel(row_id="m03_l4", row_num=5, cells=[_cell_lbl("A5", "Override θ_i"), _cell_lbl("B5", "Nhiệt độ vận hành ban đầu θ_i (từ WB02/WB09)"), _cell_in("C5", inputs.get("theta_i_cond_C"), "theta_i_cond_C", "°C"), _cell_lbl("D5", "°C"), _cell_lbl("E5", "Tự đồng bộ từ nhiệt độ ruột dẫn WB02 khi chạy DAG"), _cell_st("F5", "PASS")]),
             _group_row(6, "TỔNG HỢP 4 HẠNG MỤC KIỂM TRA WB03 (PL5 / PL6 / PL9)", 6),
         ] + _checks_sheet_rows(res, start_row=7)
@@ -417,7 +417,7 @@ def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcR
         ]
 
     elif mod_id == "M07":
-        # Mirrors CSPK_Tính toán ĐG Kỳ Anh.xlsx: Tính Q tại POC | Cap100..Cap01 | Kiểm toán Kỳ Anh | Xuất phụ lục A4
+        # Sheet layout: Tính Q tại POC | Cap100..Cap01 (21 điểm) | Catalog Cáp | Xuất phụ lục A4
         env_rows: List[ExcelRowModel] = [_group_row(1, "QUÉT 21 ĐIỂM VẬN HÀNH P/Pn ∈ [0.01, 1.0] (Cap100 → Cap01 — TT 05/2025/TT-BCT)", 6)]
         q_req = o["Q_req_poc_MVAr"]
         for i, pt in enumerate(o.get("envelope", []), start=2):
