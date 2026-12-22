@@ -382,13 +382,14 @@ def test_unified_3_route_types_and_dag_v32():
     assert dag["is_acyclic"] is True
 
 
-def test_master_cable_catalog_v33_50plus_skus_filter_and_wb01_to_wb07():
+def test_master_cable_catalog_v40_380plus_skus_filter_derating_and_wb01_to_wb07():
     import math
-    # 1. Verify 50+ (80+) unique cables loaded, zero NaN, strict SI geometry
-    res_all = client.get("/api/v1/catalog/cables")
+
+    # 1. Verify v4.0 Master Cable Catalog (380+ SKUs), zero NaN, strict SI geometry
+    res_all = client.get("/api/catalog/cables")
     assert res_all.status_code == 200
     payload = res_all.json()
-    assert payload["total"] >= 56
+    assert payload["total"] >= 380
     cables = payload["cables"]
     ids = [c["id"] for c in cables]
     assert len(ids) == len(set(ids)), "Duplicate cable IDs detected"
@@ -400,33 +401,55 @@ def test_master_cable_catalog_v33_50plus_skus_filter_and_wb01_to_wb07():
             if isinstance(v, float):
                 assert math.isfinite(v), f"Non-finite {k} in {c['id']}"
 
-    # 2. Verify smart query filtering (application, voltage_class, manufacturer, screen_type, search)
-    r_sub_hv = client.get("/api/v1/catalog/cables?application=submarine_cable&voltage_class=HV").json()
-    assert r_sub_hv["filtered"] >= 1
-    assert all(c["application"] == "submarine_cable" and c["voltage_class"] == "HV" for c in r_sub_hv["cables"])
+    # 2. Verify v4.0 smart query filtering (environment, voltage_class, u_n_kV, sheath_code, manufacturer, area_mm2, q)
+    r_cas110 = client.get("/api/catalog/cables?environment=onshore&u_n_kV=110&sheath_code=CAS&manufacturer=LS%20VINA").json()
+    assert r_cas110["filtered"] == 11
+    assert sorted(int(c["section_mm2"]) for c in r_cas110["cables"]) == [240, 300, 400, 500, 630, 800, 1000, 1200, 1600, 2000, 2500]
 
-    r_lsvina_lead = client.get("/api/v1/catalog/cables?manufacturer=LS%20VINA&screen_type=lead_sheath").json()
-    assert r_lsvina_lead["filtered"] >= 10
-    assert all(c["screen_type"] == "lead_sheath" for c in r_lsvina_lead["cables"])
+    r_sub_hv = client.get("/api/v1/catalog/cables?environment=submarine&voltage_class=HV").json()
+    assert r_sub_hv["filtered"] >= 20
+    assert all(c["environment"] == "submarine" and c["voltage_class"] == "HV" for c in r_sub_hv["cables"])
 
-    r_lsvina_cws = client.get("/api/v1/catalog/cables?manufacturer=LS%20VINA&screen_type=copper_wire_screen").json()
-    assert r_lsvina_cws["filtered"] >= 10
+    r_lsvina_lead = client.get("/api/catalog/cables?manufacturer=LS%20VINA&sheath_code=LEAD").json()
+    assert r_lsvina_lead["filtered"] >= 50
+    assert all(c["sheath_code"] == "LEAD" for c in r_lsvina_lead["cables"])
 
-    r_lv = client.get("/api/v1/catalog/cables?voltage_class=LV").json()
-    assert r_lv["filtered"] >= 10
+    r_lsvina_cws = client.get("/api/catalog/cables?manufacturer=LS%20VINA&sheath_code=CWS").json()
+    assert r_lsvina_cws["filtered"] >= 50
 
-    # 3. End-to-end calculation checks across WB01..WB07 using representative SKUs:
-    # LS VINA 110kV Lead, LS VINA 110kV CWS, ZTT Submarine 35kV/66kV/220kV, LV 0.6/1kV
+    r_lsvina_sas = client.get("/api/catalog/cables?manufacturer=LS%20VINA&sheath_code=SAS").json()
+    assert r_lsvina_sas["filtered"] >= 50
+
+    r_lv = client.get("/api/catalog/cables?voltage_class=LV").json()
+    assert r_lv["filtered"] >= 25
+
+    r_area = client.get("/api/catalog/cables?area_mm2=630&u_n_kV=110").json()
+    assert r_area["filtered"] >= 5
+
+    # 3. Verify Derating Factors API (both /api/catalog/derating-factors and /api/v1 alias)
+    r_df = client.get("/api/catalog/derating-factors")
+    assert r_df.status_code == 200
+    df = r_df.json()
+    assert "ambient_air_temp_factor" in df and "soil_thermal_resistivity_factor" in df
+    assert df["soil_thermal_resistivity_factor"]["1.0"] == 1.0
+    assert client.get("/api/v1/catalog/derating-factors").status_code == 200
+
+    # 4. End-to-end calculation checks across WB01..WB07 using representative v4.0 SKUs
     by_id = {c["id"]: c for c in cables}
     sample_ids = [
-        "LSVINA_110kV_1x630_LEAD",
-        "LSVINA_110kV_1x630_CWS",
-        "ZTT_SUB_35kV_3x300_LEAD",
-        "ZTT_SUB_66kV_3x400_CWS",
-        "LV_1kV_4x240_CU_XLPE",
+        "LSVINA_110KV_CAS_1X630",
+        "LSVINA_110KV_SAS_1X630",
+        "LSVINA_110KV_LEAD_1X630",
+        "LSVINA_110KV_CWS_1X630",
+        "ZTT_35KV_SUB_LEAD_3X300",
+        "ZTT_66KV_SUB_CWS_3X400",
+        "ZTT_110KV_SUB_LEAD_1X630",
+        "LSCNS_30KV_SUB_LEAD_3X300",
+        "ABBNKT_132KV_SUB_LEAD_3X630",
+        "IEC60502_LV_06_1KV_4X240",
     ]
     for cid in sample_ids:
-        assert cid in by_id, f"Missing expected master SKU {cid}"
+        assert cid in by_id, f"Missing expected v4.0 master SKU {cid}"
         c = by_id[cid]
 
         # WB01
@@ -448,9 +471,19 @@ def test_master_cable_catalog_v33_50plus_skus_filter_and_wb01_to_wb07():
         assert r3.status_code == 200, f"WB03 failed for {cid}: {r3.text}"
         assert r3.json()["outputs"]["I_AD_cond_kA"] > 0
 
-        # WB04 (skip LV where sheath voltage limit isn't HV)
+        # WB04 (skip LV where HV sheath voltage limit isn't applicable)
         if c["Un_kV"] >= 20.0:
             d4 = client.get("/api/v1/defaults/WB04").json()["defaults"]
             d4.update({"Un_kV": c["Un_kV"], "I_load_A": round(c["I_amp_A"] * 0.8, 1), "r_sheath_mean_mm": c["sheath_r_mean_mm"], "S_phase_mm": max(c["d_outer_mm"] * 1.15, c["sheath_r_mean_mm"] * 2.15)})
             r4 = client.post("/api/v1/calc/WB04", json=d4)
             assert r4.status_code == 200, f"WB04 failed for {cid}: {r4.text}"
+
+        # WB06 & WB07
+        if cid in ("LSVINA_110KV_CAS_1X630", "ZTT_35KV_SUB_LEAD_3X300"):
+            d6 = client.get("/api/v1/defaults/WB06").json()["defaults"]
+            d6["branches"][0].update({"catalog_id": c["id"], "R20_ohm_km": c["R20_ohm_km"], "X_ohm_km": c["X_ohm_km"], "C0_uF_km": c["C_uF_km"], "I_amp_A": c["I_amp_A"]})
+            assert client.post("/api/v1/calc/WB06", json=d6).status_code == 200
+            d7 = client.get("/api/v1/defaults/WB07").json()["defaults"]
+            b_ms = round(2 * math.pi * 50 * c["C_uF_km"] * 1e-3, 4)
+            d7["segments"][0].update({"catalog_id": c["id"], "B_mS_km": b_ms, "X_ohm_km": c["X_ohm_km"]})
+            assert client.post("/api/v1/calc/WB07", json=d7).status_code == 200

@@ -18,7 +18,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from app.core.catalog_db import delete_custom_cable, filter_cables, get_full_catalog, save_custom_cable
+from app.core.catalog_db import (
+    delete_custom_cable,
+    filter_cables,
+    get_derating_factors,
+    get_full_catalog,
+    save_custom_cable,
+)
 from app.core.dag_resolver import (
     MODULE_IDS,
     MODULE_META,
@@ -166,7 +172,7 @@ def _require_user(authorization: Optional[str]) -> Dict[str, Any]:
 # ============================================================================
 @app.get("/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "3.0.0", "modules": MODULE_IDS, "workbooks": WB_IDS}
+    return {"status": "ok", "version": "4.0.0", "modules": MODULE_IDS, "workbooks": WB_IDS}
 
 
 class CustomCableReq(BaseModel):
@@ -200,21 +206,38 @@ def api_catalog() -> Dict[str, Any]:
     return get_full_catalog()
 
 
+@app.get("/api/catalog/cables")
 @app.get("/api/v1/catalog/cables")
 def api_filter_cables(
+    environment: Optional[str] = Query(None),
     application: Optional[str] = Query(None),
     voltage_class: Optional[str] = Query(None),
+    u_n_kV: Optional[float] = Query(None),
+    sheath_code: Optional[str] = Query(None),
     manufacturer: Optional[str] = Query(None),
     screen_type: Optional[str] = Query(None),
+    area_mm2: Optional[float] = Query(None),
+    q: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
 ) -> Dict[str, Any]:
     return filter_cables(
+        environment=environment,
         application=application,
         voltage_class=voltage_class,
+        u_n_kV=u_n_kV,
+        sheath_code=sheath_code,
         manufacturer=manufacturer,
         screen_type=screen_type,
+        area_mm2=area_mm2,
+        q=q,
         search=search,
     )
+
+
+@app.get("/api/catalog/derating-factors")
+@app.get("/api/v1/catalog/derating-factors")
+def api_derating_factors() -> Dict[str, Any]:
+    return get_derating_factors()
 
 
 @app.post("/api/v1/catalog/cables")

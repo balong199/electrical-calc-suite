@@ -253,10 +253,17 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
   const handleApplyCatalogCable = async (cable: Record<string, unknown>) => {
     const patch: Record<string, unknown> = {};
     if ("cable_id" in inputs) patch.cable_id = cable.id;
-    const isSub = Boolean(cable.is_submarine) || String(cable.application) === "submarine_cable";
+    const isSub = Boolean(cable.is_submarine) || String(cable.environment) === "submarine" || String(cable.application) === "submarine_cable";
     const geo = (cable.geometry && typeof cable.geometry === "object" ? cable.geometry : {}) as Record<string, unknown>;
-    const unKv = Number(cable.Un_kV || 35);
-    const umKv = Number(cable.Um_kV || (unKv >= 400 ? 550 : unKv >= 200 ? 245 : unKv >= 100 ? 123 : unKv >= 60 ? 72.5 : unKv >= 30 ? 40.5 : unKv >= 15 ? 24 : 1.2));
+    const scode = String(cable.sheath_code || "").toUpperCase();
+    const unKv = Number(cable.Un_kV ?? cable.u_n_kV ?? 35);
+    const umKv = Number(cable.Um_kV || (unKv >= 400 ? 550 : unKv >= 200 ? 245 : unKv >= 150 ? 170 : unKv >= 125 ? 145 : unKv >= 100 ? 123 : unKv >= 60 ? 72.5 : unKv >= 33 ? 40.5 : unKv >= 28 ? 36 : unKv >= 15 ? 24 : 1.2));
+    const derivedSheathMat =
+      String(cable.sheath_material || "") ||
+      (scode === "CAS" || scode === "SAS" ? "Al" : scode.startsWith("LEAD") ? "Pb" : "Cu");
+    const derivedSheathType =
+      String(cable.sheath_type || "") ||
+      (scode === "CWS" || scode === "CWS_SWA" || String(cable.screen_type) === "copper_wire_screen" ? "wire_5_3" : "tube_6_1");
 
     if (wbId === "WB01" || wbId === "WB02") {
       patch.route_type = isSub ? "submarine_cable" : "onshore_cable";
@@ -286,12 +293,12 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
       }
     } else if (wbId === "WB03") {
       patch.route_type = isSub ? "submarine_cable" : "onshore_cable";
-      patch.wb_link_source = `CatalogDB (${String(cable.manufacturer || "Master")} — ${String(cable.id)})`;
+      patch.wb_link_source = `CatalogDB v4.0 (${String(cable.manufacturer || "Master")} — ${String(cable.id)})`;
       patch.conductor_material = cable.conductor_material;
       patch.S_cond_mm2 = Number(cable.section_mm2 || 300);
       if (geo.d_conductor_mm) patch.d_cond_mm = Number(geo.d_conductor_mm);
-      patch.sheath_type = String(cable.sheath_type || (String(cable.screen_type) === "copper_wire_screen" ? "wire_5_3" : "tube_6_1"));
-      patch.sheath_material = String(cable.sheath_material || "Pb");
+      patch.sheath_type = derivedSheathType;
+      patch.sheath_material = derivedSheathMat;
       patch.S_sheath_mm2 = Number(cable.sheath_section_mm2 || 120);
       patch.delta_sheath_mm = Number(cable.sheath_thickness_mm || 1.8);
       if (cable.S_1wire_mm2) patch.S_1wire_mm2 = Number(cable.S_1wire_mm2);
@@ -409,7 +416,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
             name: "Catalog Cáp",
             sheet_kind: "catalog" as const,
             color: "#64748b",
-            subtitle: "Danh mục Cáp ngầm & Cáp biển — Nhấn '+ Thêm Cáp mới' để tự nhập cáp bất kỳ & áp dụng ngay",
+            subtitle: "Master Cable Catalog v4.0 (380+ mã cáp Biển & Bờ: CAS/SAS/LEAD/CWS/SWA) — Chọn 1 mã cáp để tự điền vào bảng tính hoặc '+ Thêm Cáp mới'",
             columns: [],
             rows: [],
             diagram_params: {},
@@ -477,6 +484,24 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
               <span>Catalog Cáp ({catalog?.cables?.length ?? 100}+)</span>
             </button>
           )}
+          {isCableWb && (
+            <button
+              type="button"
+              onClick={() => {
+                const catIdx = sheets.findIndex((s) => s.sheet_kind === "catalog");
+                if (catIdx >= 0) {
+                  setSldTabActive(false);
+                  setActiveSheetIdx(catIdx);
+                }
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-teal-600 hover:bg-teal-500 text-white border border-teal-400/50 shadow-sm"
+              title="Mở bộ chọn Master Cable Catalog v4.0 (380+ mã cáp LS VINA, ZTT, LS Cable, ABB/NKT, Cadivi)"
+            >
+              <Cable className="w-3.5 h-3.5" />
+              <span>Catalog Cáp ({catalog?.cables?.length || 381})</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setCableModalOpen(true)}

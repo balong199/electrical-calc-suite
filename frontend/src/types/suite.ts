@@ -304,7 +304,9 @@ export interface LibraryIndexData {
 }
 
 export interface CatalogData {
+  schema_version?: string;
   cables: Array<Record<string, unknown>>;
+  derating_factors?: Record<string, unknown>;
   acsr: Array<Record<string, unknown>>;
   opgw: Array<Record<string, unknown>>;
   insulators: Array<Record<string, unknown>>;

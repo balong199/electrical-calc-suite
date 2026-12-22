@@ -252,11 +252,14 @@ def _build_master_entry(
 
 
 def merge_scanned_into_master_catalog(new_entries: List[Dict[str, Any]]) -> int:
-    """Merges newly scanned manufacturer catalog SKUs into cable_catalog_master.json without duplicating IDs."""
+    """Merges newly scanned manufacturer catalog SKUs into cable_catalog_master.json without polluting v4.0 schema."""
     if not MASTER_CATALOG_PATH.exists():
-        data: Dict[str, Any] = {"version": "3.3", "total_skus": 0, "cables": []}
+        data: Dict[str, Any] = {"schema_version": "4.0.0", "total_skus": 0, "white_label": True, "cables": []}
     else:
         data = json.loads(MASTER_CATALOG_PATH.read_text(encoding="utf-8"))
+    # Preserve curated v4.0+ Master Catalog (audited by scripts/audit_cable_catalog_pass2.py)
+    if str(data.get("schema_version", "")).startswith("4."):
+        return 0
     cables: List[Dict[str, Any]] = data.get("cables", [])
     existing_ids = {str(c.get("id")) for c in cables if c.get("id")}
     added = 0
@@ -269,7 +272,6 @@ def merge_scanned_into_master_catalog(new_entries: List[Dict[str, Any]]) -> int:
     if added > 0:
         data["cables"] = cables
         data["total_skus"] = len(cables)
-        data["version"] = "3.3"
         MASTER_CATALOG_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     return added
 

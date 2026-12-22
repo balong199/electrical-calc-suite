@@ -38,3 +38,7 @@ backend/app/data/*.db
 backend/app/data/*.db-journal
 backend/app/data/*.db-wal
 backend/app/data/*.db-shm
+
+# Local Pass-1 raw filename inventory & local prompt files (strict white-label)
+scripts/cable_scan_inventory_pass1.json
+PROMPT_*.txt

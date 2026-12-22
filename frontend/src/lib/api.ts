@@ -136,24 +136,39 @@ export async function fetchCatalog(): Promise<CatalogData> {
 }
 
 export async function fetchFilteredCables(params: {
+  environment?: string;
   application?: string;
   voltage_class?: string;
+  u_n_kV?: number;
+  sheath_code?: string;
   manufacturer?: string;
   screen_type?: string;
+  area_mm2?: number;
+  q?: string;
   search?: string;
 }): Promise<{
+  schema_version?: string;
   total: number;
   filtered: number;
-  facets: Record<string, string[]>;
+  facets: Record<string, unknown>;
   cables: Array<Record<string, unknown>>;
 }> {
   const qs = new URLSearchParams();
+  if (params.environment) qs.set("environment", params.environment);
   if (params.application) qs.set("application", params.application);
   if (params.voltage_class) qs.set("voltage_class", params.voltage_class);
+  if (params.u_n_kV !== undefined) qs.set("u_n_kV", String(params.u_n_kV));
+  if (params.sheath_code) qs.set("sheath_code", params.sheath_code);
   if (params.manufacturer) qs.set("manufacturer", params.manufacturer);
   if (params.screen_type) qs.set("screen_type", params.screen_type);
+  if (params.area_mm2 !== undefined) qs.set("area_mm2", String(params.area_mm2));
+  if (params.q) qs.set("q", params.q);
   if (params.search) qs.set("search", params.search);
-  return handleJson(await fetch(`${getApiBase()}/api/v1/catalog/cables?${qs.toString()}`, { cache: "no-store" }));
+  return handleJson(await fetch(`${getApiBase()}/api/catalog/cables?${qs.toString()}`, { cache: "no-store" }));
+}
+
+export async function fetchDeratingFactors(): Promise<Record<string, unknown>> {
+  return handleJson(await fetch(`${getApiBase()}/api/catalog/derating-factors`, { cache: "no-store" }));
 }
 
 export async function addCustomCableApi(

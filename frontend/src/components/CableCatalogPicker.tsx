@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Anchor,
+  BookOpen,
   Cable,
   Check,
+  ChevronDown,
+  ChevronUp,
   Database,
   Filter,
   Plus,
@@ -12,6 +15,7 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
+import { fetchDeratingFactors } from "@/lib/api";
 import type { CatalogData, WorkbookId } from "@/types/suite";
 
 interface CableCatalogPickerProps {
@@ -25,33 +29,68 @@ interface CableCatalogPickerProps {
 const DEFAULT_NEW_CABLE = {
   name: "",
   manufacturer: "Custom / Tự nhập",
-  Un_kV: 35,
-  cores: 3,
+  Un_kV: 110,
+  cores: 1,
   is_submarine: false,
   conductor_material: "Cu",
-  section_mm2: 300,
-  r_c_mm: 10.2,
-  r_i_mm: 20.7,
-  d_outer_mm: 98.0,
-  R20_ohm_km: 0.0601,
-  X_ohm_km: 0.115,
-  C_uF_km: 0.245,
+  section_mm2: 630,
+  r_c_mm: 15.1,
+  r_i_mm: 30.3,
+  d_outer_mm: 90.0,
+  R20_ohm_km: 0.0283,
+  X_ohm_km: 0.128,
+  C_uF_km: 0.23,
   eps_r: 2.5,
   tan_d: 0.001,
-  sheath_material: "Cu",
-  sheath_section_mm2: 50,
-  sheath_r_mean_mm: 22.0,
-  sheath_thickness_mm: 1.2,
-  I_amp_A: 520,
+  sheath_material: "Al",
+  sheath_section_mm2: 240,
+  sheath_r_mean_mm: 32.3,
+  sheath_thickness_mm: 2.0,
+  I_amp_A: 860,
   notes: "",
 };
 
-const SCREEN_LABELS: Record<string, string> = {
-  lead_sheath: "Vỏ chì (Lead)",
-  copper_wire_screen: "Sợi đồng (CWS)",
-  corrugated_al_sheath: "Nhôm gợn sóng (CAS)",
-  copper_tape_screen: "Băng đồng (CTS)",
-  none: "Hạ thế XLPE",
+const SHEATH_CODE_META: Record<string, { label: string; short: string; badge: string }> = {
+  CAS: {
+    label: "CAS — Vỏ nhôm gợn sóng",
+    short: "CAS",
+    badge: "bg-sky-100 text-sky-900 border-sky-300",
+  },
+  SAS: {
+    label: "SAS — Vỏ nhôm trơn",
+    short: "SAS",
+    badge: "bg-indigo-100 text-indigo-900 border-indigo-300",
+  },
+  LEAD: {
+    label: "LEAD — Vỏ chì (Pb)",
+    short: "LEAD",
+    badge: "bg-slate-200 text-slate-900 border-slate-400",
+  },
+  CWS: {
+    label: "CWS — Màn chắn sợi đồng",
+    short: "CWS",
+    badge: "bg-amber-100 text-amber-900 border-amber-300",
+  },
+  LEAD_SWA: {
+    label: "LEAD_SWA — Biển Vỏ chì + Giáp thép",
+    short: "LEAD+SWA",
+    badge: "bg-cyan-100 text-cyan-900 border-cyan-400",
+  },
+  CWS_SWA: {
+    label: "CWS_SWA — Biển Sợi đồng + Giáp thép",
+    short: "CWS+SWA",
+    badge: "bg-teal-100 text-teal-900 border-teal-400",
+  },
+  CTS_STA: {
+    label: "CTS_STA — Băng đồng + Giáp băng thép",
+    short: "CTS+STA",
+    badge: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  },
+  PVC: {
+    label: "PVC — Hạ thế 0.6/1kV XLPE/PVC",
+    short: "PVC",
+    badge: "bg-stone-100 text-stone-800 border-stone-300",
+  },
 };
 
 const VCLASS_BADGE: Record<string, string> = {
@@ -68,16 +107,34 @@ export default function CableCatalogPicker({
   onAddCustomCable,
   onDeleteCustomCable,
 }: CableCatalogPickerProps) {
-  const [appFilter, setAppFilter] = useState<"all" | "submarine_cable" | "onshore_cable" | "overhead_line">("all");
+  const [envFilter, setEnvFilter] = useState<"all" | "onshore" | "submarine" | "overhead_line">("all");
   const [vClassFilter, setVClassFilter] = useState<"ALL" | "LV" | "MV" | "HV" | "EHV">("ALL");
+  const [unFilter, setUnFilter] = useState<string>("all");
+  const [sheathFilter, setSheathFilter] = useState<string>("all");
   const [mfrFilter, setMfrFilter] = useState<string>("all");
-  const [screenFilter, setScreenFilter] = useState<string>("all");
+  const [areaFilter, setAreaFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
 
   const [showAddCable, setShowAddCable] = useState(false);
+  const [showDerating, setShowDerating] = useState(false);
+  const [deratingData, setDeratingData] = useState<Record<string, unknown> | null>(
+    (catalog?.derating_factors as Record<string, unknown> | undefined) || null
+  );
   const [newCable, setNewCable] = useState(DEFAULT_NEW_CABLE);
   const [savingCable, setSavingCable] = useState(false);
   const [cableErr, setCableErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (catalog?.derating_factors && Object.keys(catalog.derating_factors).length > 0) {
+      setDeratingData(catalog.derating_factors);
+      return;
+    }
+    if (showDerating && !deratingData) {
+      fetchDeratingFactors()
+        .then((d) => setDeratingData(d))
+        .catch(() => {});
+    }
+  }, [catalog?.derating_factors, showDerating, deratingData]);
 
   const allCables = useMemo(() => catalog?.cables || [], [catalog?.cables]);
   const allAcsr = useMemo(() => catalog?.acsr || [], [catalog?.acsr]);
@@ -90,47 +147,88 @@ export default function CableCatalogPicker({
     return Array.from(set).sort();
   }, [allCables]);
 
+  const availableVoltages = useMemo(() => {
+    const set = new Set<number>();
+    for (const c of allCables) {
+      const v = Number(c.Un_kV ?? c.u_n_kV ?? 0);
+      if (v > 0) set.add(v);
+    }
+    return Array.from(set).sort((a, b) => a - b);
+  }, [allCables]);
+
+  const availableSheathCodes = useMemo(() => {
+    const order = ["CAS", "SAS", "LEAD", "CWS", "LEAD_SWA", "CWS_SWA", "CTS_STA", "PVC"];
+    const present = new Set<string>();
+    for (const c of allCables) {
+      const sc = String(c.sheath_code || "").toUpperCase();
+      if (sc) present.add(sc);
+    }
+    const ordered = order.filter((k) => present.has(k));
+    const extra = Array.from(present).filter((k) => !order.includes(k)).sort();
+    return [...ordered, ...extra];
+  }, [allCables]);
+
+  const availableAreas = useMemo(() => {
+    const set = new Set<number>();
+    for (const c of allCables) {
+      const a = Number(c.section_mm2 ?? c.area_mm2 ?? 0);
+      if (a > 0) set.add(a);
+    }
+    return Array.from(set).sort((a, b) => a - b);
+  }, [allCables]);
+
   const filteredCables = useMemo(() => {
-    if (appFilter === "overhead_line") return [];
+    if (envFilter === "overhead_line") return [];
     const q = searchTerm.trim().toLowerCase();
     return allCables.filter((c) => {
-      const app = String(c.application || (c.is_submarine ? "submarine_cable" : "onshore_cable"));
-      if (appFilter !== "all" && app !== appFilter) return false;
+      const env = String(c.environment || (c.is_submarine ? "submarine" : "onshore")).toLowerCase();
+      if (envFilter !== "all" && env !== envFilter) return false;
+
       const vc = String(c.voltage_class || "MV").toUpperCase();
       if (vClassFilter !== "ALL" && vc !== vClassFilter) return false;
+
+      if (unFilter !== "all") {
+        const un = Number(c.Un_kV ?? c.u_n_kV ?? 0);
+        if (Math.abs(un - Number(unFilter)) > 0.5) return false;
+      }
+
+      if (sheathFilter !== "all") {
+        const sc = String(c.sheath_code || "").toUpperCase();
+        if (sc !== sheathFilter) return false;
+      }
+
       if (mfrFilter === "custom") {
         if (!c.is_custom) return false;
       } else if (mfrFilter !== "all") {
         if (!String(c.manufacturer || "").toLowerCase().includes(mfrFilter.toLowerCase())) return false;
       }
-      if (screenFilter !== "all") {
-        if (screenFilter === "armoured_gsw") {
-          if (Number(c.armour_section_mm2 || 0) <= 0) return false;
-        } else if (String(c.screen_type || "") !== screenFilter) {
-          return false;
-        }
+
+      if (areaFilter !== "all") {
+        const a = Number(c.section_mm2 ?? c.area_mm2 ?? 0);
+        if (Math.abs(a - Number(areaFilter)) > 0.5) return false;
       }
+
       if (q) {
-        const hay = `${c.id ?? ""} ${c.name ?? ""} ${c.manufacturer ?? ""} ${c.series ?? ""} ${c.voltage_rating ?? ""} ${c.Un_kV ?? ""} ${c.section_mm2 ?? ""} ${c.screen_type ?? ""}`.toLowerCase();
+        const hay = `${c.id ?? ""} ${c.name ?? ""} ${c.cable_type ?? ""} ${c.manufacturer ?? ""} ${c.series ?? ""} ${c.voltage_designation ?? ""} ${c.voltage_rating ?? ""} ${c.Un_kV ?? ""} ${c.section_mm2 ?? ""} ${c.sheath_code ?? ""} ${c.sheath_type_label ?? ""} ${c.environment ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [allCables, appFilter, vClassFilter, mfrFilter, screenFilter, searchTerm]);
+  }, [allCables, envFilter, vClassFilter, unFilter, sheathFilter, mfrFilter, areaFilter, searchTerm]);
 
   const filteredAcsr = useMemo(() => {
-    if (appFilter !== "overhead_line") return [];
+    if (envFilter !== "overhead_line") return [];
     const q = searchTerm.trim().toLowerCase();
     return allAcsr.filter((a) => {
       if (!q) return true;
       return `${a.id ?? ""} ${a.name ?? ""} ${a.S_mm2 ?? ""}`.toLowerCase().includes(q);
     });
-  }, [allAcsr, appFilter, searchTerm]);
+  }, [allAcsr, envFilter, searchTerm]);
 
   const handleSubmitNewCable = async (applyNow: boolean) => {
     if (!onAddCustomCable) return;
     if (!newCable.name.trim()) {
-      setCableErr("Vui lòng nhập Tên mã cáp (ví dụ: LS VINA 110kV 1x630mm² Cu XLPE Lead).");
+      setCableErr("Vui lòng nhập Tên mã cáp (ví dụ: LS VINA 110kV 1x630mm² Cu XLPE CAS).");
       return;
     }
     setCableErr(null);
@@ -147,27 +245,67 @@ export default function CableCatalogPicker({
   };
 
   const resetFilters = () => {
-    setAppFilter("all");
+    setEnvFilter("all");
     setVClassFilter("ALL");
+    setUnFilter("all");
+    setSheathFilter("all");
     setMfrFilter("all");
-    setScreenFilter("all");
+    setAreaFilter("all");
     setSearchTerm("");
   };
 
+  const applyQuickPreset = (preset: "lsvina_110_cas" | "ztt_sub" | "lscns_sub" | "ehv_500") => {
+    resetFilters();
+    if (preset === "lsvina_110_cas") {
+      setEnvFilter("onshore");
+      setUnFilter("110");
+      setSheathFilter("CAS");
+      setMfrFilter("LS VINA Cable & System");
+    } else if (preset === "ztt_sub") {
+      setEnvFilter("submarine");
+      setMfrFilter("ZTT Submarine Cable");
+    } else if (preset === "lscns_sub") {
+      setEnvFilter("submarine");
+      setMfrFilter("LS Cable & System");
+    } else if (preset === "ehv_500") {
+      setEnvFilter("onshore");
+      setUnFilter("500");
+    }
+  };
+
+  const airFactor = (deratingData?.ambient_air_temp_factor || {}) as Record<string, number>;
+  const groundFactor = (deratingData?.ground_temp_factor || {}) as Record<string, number>;
+  const soilFactor = (deratingData?.soil_thermal_resistivity_factor || {}) as Record<string, number>;
+  const depthFactor = (deratingData?.depth_of_laying_factor || {}) as Record<string, number>;
+  const pullTension = (deratingData?.max_pulling_tension_N_per_mm2 || {}) as Record<string, number>;
+
   return (
-    <div className="p-3 space-y-3 bg-white">
-      {/* Top Header Banner */}
+    <div className="p-3 space-y-2.5 bg-white">
+      {/* Top Header Banner v4.0 */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-950">
         <div className="flex flex-wrap items-center gap-2">
           <Database className="w-4 h-4 text-emerald-700 shrink-0" />
           <span className="font-bold">
-            Master Cable Catalog v3.3 ({appFilter === "overhead_line" ? `${filteredAcsr.length} dây ACSR` : `${filteredCables.length} / ${allCables.length} mã cáp`})
+            Master Cable Catalog v4.0 (
+            {envFilter === "overhead_line"
+              ? `${filteredAcsr.length} dây ACSR`
+              : `${filteredCables.length} / ${allCables.length} mã cáp`}
+            )
           </span>
           <span className="text-[11px] text-emerald-800">
-            LS VINA · ZTT · CADI-SUN · Cadivi · Hengtong · Prysmian · Nexans · ABB/NKT · IEC Standard
+            LS VINA (66–220kV CAS/SAS/LEAD/CWS) · ZTT Submarine · LS Cable · ABB/NKT · Cadivi · IEC 60287/60949
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowDerating((v) => !v)}
+            className="inline-flex items-center gap-1 rounded border border-blue-300 bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-900 hover:bg-blue-100"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Hệ số Hiệu chỉnh IEC 60287</span>
+            {showDerating ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </button>
           <button
             type="button"
             onClick={resetFilters}
@@ -182,11 +320,70 @@ export default function CableCatalogPicker({
               className="inline-flex items-center gap-1 rounded bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white shadow-sm hover:bg-emerald-800"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{showAddCable ? "Đóng form Thêm cáp" : "+ Thêm Cáp mới (Custom Cable)"}</span>
+              <span>{showAddCable ? "Đóng form" : "+ Thêm Cáp mới"}</span>
             </button>
           )}
         </div>
       </div>
+
+      {/* Collapsible IEC 60287 / LS VINA Derating & Mechanical Factors Reference Drawer */}
+      {showDerating && (
+        <div className="rounded-lg border border-blue-300 bg-blue-50/40 p-2.5 text-[11px] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold text-blue-950">
+              Bảng Hệ số Hiệu chỉnh Dòng tải IEC 60287 &amp; Cơ khí Lắp đặt ({String(deratingData?.source || "LS VINA / IEC 60287")})
+            </span>
+            <span className="text-[10px] text-slate-600 font-mono">
+              ĐK chuẩn: Đất 25°C · Sâu 1.5m · ρ_T=1.0 K·m/W · Khí 40°C · LF=100%
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
+            <div className="rounded border border-blue-200 bg-white p-2">
+              <div className="font-bold text-slate-800 mb-1">Nhiệt độ Đất (°C → k_g)</div>
+              <div className="flex flex-wrap gap-1 font-mono text-[10px]">
+                {Object.entries(groundFactor).map(([k, v]) => (
+                  <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5">
+                    {k}°C: <b>{v}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="rounded border border-blue-200 bg-white p-2">
+              <div className="font-bold text-slate-800 mb-1">Nhiệt trở suất Đất ρ_T (K·m/W → k_ρ)</div>
+              <div className="flex flex-wrap gap-1 font-mono text-[10px]">
+                {Object.entries(soilFactor).map(([k, v]) => (
+                  <span key={k} className="rounded bg-amber-50 px-1.5 py-0.5">
+                    {k}: <b>{v}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="rounded border border-blue-200 bg-white p-2">
+              <div className="font-bold text-slate-800 mb-1">Nhiệt độ Không khí (°C → k_a)</div>
+              <div className="flex flex-wrap gap-1 font-mono text-[10px]">
+                {Object.entries(airFactor).map(([k, v]) => (
+                  <span key={k} className="rounded bg-sky-50 px-1.5 py-0.5">
+                    {k}°C: <b>{v}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="rounded border border-blue-200 bg-white p-2">
+              <div className="font-bold text-slate-800 mb-1">Độ sâu chôn &amp; Lực kéo cho phép</div>
+              <div className="flex flex-wrap gap-1 font-mono text-[10px] mb-1">
+                {Object.entries(depthFactor).map(([k, v]) => (
+                  <span key={k} className="rounded bg-emerald-50 px-1.5 py-0.5">
+                    {k}: <b>{v}</b>
+                  </span>
+                ))}
+              </div>
+              <div className="text-[10px] text-slate-600 font-mono">
+                Kéo đầu lõi: Cu={pullTension.pulling_eye_Cu ?? 70} / Al={pullTension.pulling_eye_Al ?? 50} N/mm² · Bán kính uốn min: 25D (lắp) / 20D (cố định)
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Inline Custom Cable Creation Drawer */}
       {showAddCable && onAddCustomCable && (
@@ -207,7 +404,7 @@ export default function CableCatalogPicker({
               <span className="text-[10px] font-semibold text-slate-600">Tên mã cáp *</span>
               <input
                 type="text"
-                placeholder="vd: LS VINA 110kV 1x800mm² Cu XLPE Vỏ chì"
+                placeholder="vd: LS VINA 110kV 1x630mm² Cu XLPE CAS"
                 value={newCable.name}
                 onChange={(e) => setNewCable({ ...newCable, name: e.target.value })}
                 className="mt-0.5 rounded border border-slate-300 bg-yellow-50 px-2 py-1 text-xs font-semibold"
@@ -223,14 +420,14 @@ export default function CableCatalogPicker({
               />
             </label>
             <label className="flex flex-col">
-              <span className="text-[10px] font-semibold text-slate-600">Loại cáp</span>
+              <span className="text-[10px] font-semibold text-slate-600">Môi trường</span>
               <select
                 value={newCable.is_submarine ? "sea" : "land"}
                 onChange={(e) => setNewCable({ ...newCable, is_submarine: e.target.value === "sea" })}
                 className="mt-0.5 rounded border border-slate-300 bg-yellow-50 px-2 py-1 text-xs font-semibold"
               >
-                <option value="land">Cáp ngầm bờ</option>
-                <option value="sea">Cáp ngầm biển</option>
+                <option value="land">Cáp ngầm bờ (Onshore)</option>
+                <option value="sea">Cáp ngầm biển (Submarine)</option>
               </select>
             </label>
             <label className="flex flex-col">
@@ -302,30 +499,30 @@ export default function CableCatalogPicker({
         </div>
       )}
 
-      {/* 4-Dimension Smart Filter Matrix */}
+      {/* 4-Level Smart Filter Matrix v4.0 */}
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2 text-[11px]">
-        {/* Row 1: Application + Voltage Class */}
+        {/* Row 1: Environment + Voltage Class + Quick Engineering Presets */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <div className="flex flex-wrap items-center gap-1">
             <span className="inline-flex items-center gap-1 font-bold text-slate-700 mr-1">
               <Filter className="w-3.5 h-3.5 text-blue-600" />
-              Ứng dụng:
+              Môi trường:
             </span>
             {(
               [
                 { id: "all", label: "Tất cả" },
-                { id: "submarine_cable", label: "Cáp ngầm biển" },
-                { id: "onshore_cable", label: "Cáp ngầm bờ" },
+                { id: "onshore", label: "Cáp ngầm bờ" },
+                { id: "submarine", label: "Cáp ngầm biển" },
                 { id: "overhead_line", label: "ĐZ trên không (ACSR)" },
               ] as const
             ).map((btn) => (
               <button
                 key={btn.id}
                 type="button"
-                onClick={() => setAppFilter(btn.id)}
+                onClick={() => setEnvFilter(btn.id)}
                 className={`rounded px-2 py-0.5 font-semibold transition ${
-                  appFilter === btn.id
-                    ? btn.id === "submarine_cable"
+                  envFilter === btn.id
+                    ? btn.id === "submarine"
                       ? "bg-cyan-700 text-white"
                       : btn.id === "overhead_line"
                       ? "bg-amber-700 text-white"
@@ -338,7 +535,7 @@ export default function CableCatalogPicker({
             ))}
           </div>
 
-          {appFilter !== "overhead_line" && (
+          {envFilter !== "overhead_line" && (
             <div className="flex flex-wrap items-center gap-1">
               <span className="inline-flex items-center gap-1 font-bold text-slate-700 mr-1">
                 <Zap className="w-3.5 h-3.5 text-amber-600" />
@@ -347,16 +544,19 @@ export default function CableCatalogPicker({
               {(
                 [
                   { id: "ALL", label: "Tất cả" },
-                  { id: "LV", label: "Hạ thế 0.6/1kV" },
-                  { id: "MV", label: "Trung thế 22–35kV" },
-                  { id: "HV", label: "Cao thế 66–220kV" },
-                  { id: "EHV", label: "Siêu cao áp 500kV" },
+                  { id: "LV", label: "LV (0.4kV)" },
+                  { id: "MV", label: "MV (20–35kV)" },
+                  { id: "HV", label: "HV (66–161kV)" },
+                  { id: "EHV", label: "EHV (220–500kV)" },
                 ] as const
               ).map((vc) => (
                 <button
                   key={vc.id}
                   type="button"
-                  onClick={() => setVClassFilter(vc.id)}
+                  onClick={() => {
+                    setVClassFilter(vc.id);
+                    setUnFilter("all");
+                  }}
                   className={`rounded px-2 py-0.5 font-semibold transition ${
                     vClassFilter === vc.id
                       ? "bg-slate-900 text-white"
@@ -370,39 +570,76 @@ export default function CableCatalogPicker({
           )}
         </div>
 
-        {/* Row 2: Manufacturer + Screen Type + Search */}
+        {/* Row 2: Un kV + Sheath Code (CAS/SAS/LEAD/CWS/SWA) + Manufacturer + Area mm2 + Search */}
         <div className="flex flex-wrap items-center gap-2">
-          {appFilter !== "overhead_line" && (
+          {envFilter !== "overhead_line" && (
             <>
               <label className="flex items-center gap-1 font-semibold text-slate-700">
-                Hãng SX:
+                Un:
                 <select
-                  value={mfrFilter}
-                  onChange={(e) => setMfrFilter(e.target.value)}
-                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800"
+                  aria-label="Lọc cấp điện áp Un (kV)"
+                  value={unFilter}
+                  onChange={(e) => setUnFilter(e.target.value)}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-mono font-bold text-slate-800"
                 >
-                  <option value="all">Tất cả hãng ({manufacturers.length})</option>
-                  <option value="custom">★ Cáp tự thêm (Custom)</option>
-                  {manufacturers.map((m) => (
-                    <option key={m} value={m}>{m}</option>
+                  <option value="all">Mọi kV</option>
+                  {availableVoltages.map((v) => (
+                    <option key={v} value={String(v)}>
+                      {v} kV
+                    </option>
                   ))}
                 </select>
               </label>
 
               <label className="flex items-center gap-1 font-semibold text-slate-700">
-                Loại vỏ / màn chắn:
+                Loại vỏ:
                 <select
-                  value={screenFilter}
-                  onChange={(e) => setScreenFilter(e.target.value)}
+                  aria-label="Lọc loại vỏ kim loại"
+                  value={sheathFilter}
+                  onChange={(e) => setSheathFilter(e.target.value)}
                   className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800"
                 >
-                  <option value="all">Tất cả loại vỏ</option>
-                  <option value="lead_sheath">Vỏ chì (Lead Sheath)</option>
-                  <option value="copper_wire_screen">Màn chắn sợi đồng (CWS)</option>
-                  <option value="corrugated_al_sheath">Vỏ nhôm gợn sóng (CAS)</option>
-                  <option value="copper_tape_screen">Băng đồng (CTS)</option>
-                  <option value="armoured_gsw">Có Giáp thép (GSW / Submarine)</option>
-                  <option value="none">Hạ thế XLPE (0.6/1kV)</option>
+                  <option value="all">Tất cả vỏ ({availableSheathCodes.length})</option>
+                  {availableSheathCodes.map((sc) => (
+                    <option key={sc} value={sc}>
+                      {SHEATH_CODE_META[sc]?.label || sc}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex items-center gap-1 font-semibold text-slate-700">
+                Hãng SX:
+                <select
+                  aria-label="Lọc hãng sản xuất"
+                  value={mfrFilter}
+                  onChange={(e) => setMfrFilter(e.target.value)}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 max-w-[200px]"
+                >
+                  <option value="all">Tất cả hãng ({manufacturers.length})</option>
+                  <option value="custom">★ Cáp tự thêm (Custom)</option>
+                  {manufacturers.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex items-center gap-1 font-semibold text-slate-700">
+                Tiết diện:
+                <select
+                  aria-label="Lọc tiết diện mm2"
+                  value={areaFilter}
+                  onChange={(e) => setAreaFilter(e.target.value)}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-mono font-semibold text-slate-800"
+                >
+                  <option value="all">Mọi mm²</option>
+                  {availableAreas.map((a) => (
+                    <option key={a} value={String(a)}>
+                      {a} mm²
+                    </option>
+                  ))}
                 </select>
               </label>
             </>
@@ -414,15 +651,50 @@ export default function CableCatalogPicker({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Tìm mã cáp, tiết diện (300, 630, 1200...), LS VINA, ZTT, Lead, CWS..."
+              placeholder="Tìm mã cáp (110kV, CAS, SAS, LEAD, CWS, ZTT, 630, 1200, 2500...)"
               className="w-full rounded border border-slate-300 bg-white pl-8 pr-2.5 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
         </div>
+
+        {/* Row 3: Quick One-Click Engineering Filter Presets */}
+        {envFilter !== "overhead_line" && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5 border-t border-slate-200/80">
+            <span className="text-[10px] font-bold text-slate-500">Lọc nhanh chuẩn thiết kế:</span>
+            <button
+              type="button"
+              onClick={() => applyQuickPreset("lsvina_110_cas")}
+              className="rounded border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-900 hover:bg-sky-100"
+            >
+              LS VINA 64/110(123)kV Vỏ nhôm CAS (11 size 240–2500mm²)
+            </button>
+            <button
+              type="button"
+              onClick={() => applyQuickPreset("ztt_sub")}
+              className="rounded border border-cyan-300 bg-cyan-50 px-2 py-0.5 text-[10px] font-bold text-cyan-900 hover:bg-cyan-100"
+            >
+              ZTT Cáp ngầm biển (20–220kV)
+            </button>
+            <button
+              type="button"
+              onClick={() => applyQuickPreset("lscns_sub")}
+              className="rounded border border-teal-300 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-900 hover:bg-teal-100"
+            >
+              LS Cable Cáp biển 20/30kV
+            </button>
+            <button
+              type="button"
+              onClick={() => applyQuickPreset("ehv_500")}
+              className="rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-900 hover:bg-rose-100"
+            >
+              Siêu cao áp 500kV CAS (1000–2500mm²)
+            </button>
+          </div>
+        )}
       </div>
 
       {/* EXCEL-STYLE CABLE TABLE */}
-      {appFilter === "overhead_line" ? (
+      {envFilter === "overhead_line" ? (
         <div className="overflow-x-auto rounded border border-slate-300">
           <table className="w-full text-[11px] border-collapse">
             <thead>
@@ -456,9 +728,9 @@ export default function CableCatalogPicker({
           <table className="w-full text-[11px] border-collapse">
             <thead className="sticky top-0 z-10">
               <tr className="bg-slate-800 text-slate-100">
-                <th className="border border-slate-700 px-2 py-1.5 text-left">Mã / Tên Cáp &amp; Cấu trúc</th>
-                <th className="border border-slate-700 px-2 py-1.5 text-center">Hãng / Loại</th>
-                <th className="border border-slate-700 px-2 py-1.5 text-center">Cấp ĐA</th>
+                <th className="border border-slate-700 px-2 py-1.5 text-left">Mã / Tên Cáp &amp; Loại vỏ</th>
+                <th className="border border-slate-700 px-2 py-1.5 text-center">Hãng / Môi trường</th>
+                <th className="border border-slate-700 px-2 py-1.5 text-center">Cấp ĐA (U0/U)</th>
                 <th className="border border-slate-700 px-2 py-1.5 text-right">Tiết diện</th>
                 <th className="border border-slate-700 px-2 py-1.5 text-left">Hình học (d_c / t_ins / Vỏ / OD)</th>
                 <th className="border border-slate-700 px-2 py-1.5 text-right">R20 / R90 / X / C</th>
@@ -469,12 +741,13 @@ export default function CableCatalogPicker({
             </thead>
             <tbody>
               {filteredCables.map((c, idx) => {
-                const isSub = Boolean(c.is_submarine);
+                const isSub = Boolean(c.is_submarine) || String(c.environment) === "submarine";
                 const isCust = Boolean(c.is_custom);
                 const vc = String(c.voltage_class || "MV");
+                const scode = String(c.sheath_code || "").toUpperCase();
+                const scMeta = SHEATH_CODE_META[scode];
                 const geo = (c.geometry && typeof c.geometry === "object" ? c.geometry : {}) as Record<string, unknown>;
                 const amp = (c.ampacity_A && typeof c.ampacity_A === "object" ? c.ampacity_A : {}) as Record<string, unknown>;
-                const scrLabel = SCREEN_LABELS[String(c.screen_type || "")] || String(c.sheath_material || "-");
 
                 return (
                   <tr key={String(c.id)} className={idx % 2 === 0 ? "bg-white hover:bg-blue-50/50" : "bg-slate-50/60 hover:bg-blue-50/50"}>
@@ -482,10 +755,13 @@ export default function CableCatalogPicker({
                       <div className="font-semibold text-slate-900 leading-tight">{String(c.name)}</div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-slate-500 font-mono">
                         <span>{String(c.id)}</span>
-                        <span>·</span>
-                        <span>{scrLabel}</span>
+                        {scode && (
+                          <span className={`rounded border px-1 font-sans font-bold ${scMeta?.badge || "bg-slate-100 text-slate-700 border-slate-300"}`}>
+                            {scMeta?.short || scode}
+                          </span>
+                        )}
                         {Number(c.armour_section_mm2 || 0) > 0 && (
-                          <span className="rounded bg-cyan-100 px-1 text-cyan-800 font-sans font-bold">GSW</span>
+                          <span className="rounded bg-cyan-100 px-1 text-cyan-800 font-sans font-bold">GSW/STA</span>
                         )}
                         {isCust && (
                           <span className="rounded bg-emerald-100 px-1 text-emerald-800 font-sans font-bold">Custom</span>
@@ -493,7 +769,7 @@ export default function CableCatalogPicker({
                       </div>
                     </td>
                     <td className="border border-slate-200 px-2 py-1.5 text-center">
-                      <div className="font-semibold text-slate-800">{String(c.manufacturer || "IEC")}</div>
+                      <div className="font-semibold text-slate-800 leading-tight">{String(c.manufacturer || "IEC")}</div>
                       <span
                         className={`mt-0.5 inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[10px] font-bold ${
                           isSub ? "bg-cyan-100 text-cyan-800" : "bg-slate-100 text-slate-700"
@@ -507,14 +783,22 @@ export default function CableCatalogPicker({
                       <span className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${VCLASS_BADGE[vc] || VCLASS_BADGE.MV}`}>
                         {vc} · {String(c.Un_kV)} kV
                       </span>
+                      {Boolean(c.voltage_designation) && (
+                        <div className="text-[9px] text-slate-500 font-mono mt-0.5">{String(c.voltage_designation)}</div>
+                      )}
                     </td>
                     <td className="border border-slate-200 px-2 py-1.5 text-right font-mono font-bold text-slate-900">
                       {String(c.cores)}×{String(c.section_mm2)}
-                      <div className="text-[10px] font-normal text-slate-500">{String(c.conductor_material)}</div>
+                      <div className="text-[10px] font-normal text-slate-500">
+                        {String(c.conductor_material)} {c.conductor_shape ? `(${String(c.conductor_shape)})` : ""}
+                      </div>
                     </td>
                     <td className="border border-slate-200 px-2 py-1.5 font-mono text-[10px] text-slate-700">
                       <div>d_c={String(geo.d_conductor_mm ?? (Number(c.r_c_mm || 0) * 2).toFixed(1))} · t_ins={String(geo.t_insulation_mm ?? "-")}</div>
-                      <div>δ_vỏ={String(c.sheath_thickness_mm)} · OD={String(c.d_outer_mm)} mm</div>
+                      <div>
+                        δ_vỏ={String(c.sheath_thickness_mm)} · OD={String(c.d_outer_mm)} mm
+                        {Number(c.weight_kg_m || 0) > 0 ? ` · ${String(c.weight_kg_m)} kg/m` : ""}
+                      </div>
                     </td>
                     <td className="border border-slate-200 px-2 py-1.5 text-right font-mono text-[10px] text-slate-800">
                       <div>R20={String(c.R20_ohm_km)} · R90={String(c.R90_ohm_km)}</div>
@@ -524,8 +808,8 @@ export default function CableCatalogPicker({
                       <div className="font-bold text-blue-900">{String(c.I_amp_A)} A</div>
                       <div className="text-slate-500">
                         {isSub
-                          ? `Biển:${String(amp.seabed_3m_25C_07 ?? c.I_amp_A)} / Khí:${String(amp.air_40C ?? "-")}`
-                          : `Ống:${String(amp.duct ?? "-")} / Khí:${String(amp.air_trefoil ?? "-")}`}
+                          ? `Biển:${String(amp.seabed_25C_07 ?? amp.seabed_3m_25C_07 ?? c.I_amp_A)} / Khí:${String(amp.air_40C ?? "-")}`
+                          : `Ống:${String(amp.buried_in_duct ?? amp.duct ?? "-")} / Khí:${String(amp.air_trefoil ?? "-")}`}
                       </div>
                     </td>
                     <td className="border border-slate-200 px-2 py-1.5 text-right font-mono text-[10px] text-slate-700">

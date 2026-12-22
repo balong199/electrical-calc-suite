@@ -14,6 +14,17 @@ from typing import Dict, Any, List, Optional
 from app.core.library_ingestor import MASTER_CATALOG_PATH, load_extracted_cables
 
 CUSTOM_CABLES_PATH = Path(__file__).resolve().parent.parent / "data" / "custom_cables.json"
+DERATING_FACTORS_PATH = Path(__file__).resolve().parent.parent / "data" / "cable_correction_factors_lsvina.json"
+
+
+def get_derating_factors() -> Dict[str, Any]:
+    """Returns IEC 60287 / LS VINA cable derating & mechanical correction factors."""
+    if DERATING_FACTORS_PATH.exists():
+        try:
+            return json.loads(DERATING_FACTORS_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"source": "IEC 60287 Reference", "reference_laying_conditions": {}}
 
 CABLE_CATALOG: Dict[str, Dict[str, Any]] = {
     "ZTT_500kV_1x1600_Cu": {
@@ -162,7 +173,7 @@ TRANSFORMER_CATALOG: Dict[str, Dict[str, Any]] = {
 
 
 def _infer_voltage_class(un_kv: float) -> str:
-    if un_kv >= 400.0:
+    if un_kv >= 220.0:
         return "EHV"
     if un_kv >= 60.0:
         return "HV"
@@ -171,147 +182,325 @@ def _infer_voltage_class(un_kv: float) -> str:
     return "LV"
 
 
+def _parse_cws_spec(cws_spec: Any, area_mm2: float) -> tuple[float, float]:
+    """Parses CWS strings like '1.2 x 40', '42xPhi1.2 (47.5 mm2)', '100 mm2' -> (sh_sec_mm2, s_1wire_mm2)."""
+    if not cws_spec:
+        s_1w = round(math.pi * (1.2 ** 2) / 4.0, 3)
+        return round(max(25.0, max(28, int(round(area_mm2 / 12))) * s_1w), 1), s_1w
+    txt = str(cws_spec).strip()
+    # Pattern 1: explicit mm2 inside parentheses or standalone e.g. '42xPhi1.2 (47.5 mm2)' or '100 mm2'
+    m_mm2 = re.search(r"(\d+(?:\.\d+)?)\s*mm2", txt, flags=re.IGNORECASE)
+    m_phi = re.search(r"(\d+)\s*[xX×]\s*(?:Phi|Φ|Ø)\s*(\d+(?:\.\d+)?)", txt, flags=re.IGNORECASE)
+    if m_phi:
+        cnt, wd = int(m_phi.group(1)), float(m_phi.group(2))
+        s1 = round(math.pi * (wd ** 2) / 4.0, 3)
+        sec = float(m_mm2.group(1)) if m_mm2 else round(cnt * s1, 1)
+        return max(16.0, sec), s1
+    # Pattern 2: '1.2 x 40' (wire_d x count) or '40 x 1.2'
+    m_dxn = re.search(r"(\d+(?:\.\d+)?)\s*[xX×]\s*(\d+(?:\.\d+)?)", txt)
+    if m_dxn:
+        a, b = float(m_dxn.group(1)), float(m_dxn.group(2))
+        wd, cnt = (a, b) if a <= 5.0 else (b, a)
+        s1 = round(math.pi * (wd ** 2) / 4.0, 3)
+        return round(max(16.0, cnt * s1), 1), s1
+    if m_mm2:
+        sec = float(m_mm2.group(1))
+        return max(16.0, sec), round(math.pi * (1.2 ** 2) / 4.0, 3)
+    s_1w = round(math.pi * (1.2 ** 2) / 4.0, 3)
+    return round(max(25.0, max(28, int(round(area_mm2 / 12))) * s_1w), 1), s_1w
+
+
 def _normalize_master_record(raw: Dict[str, Any]) -> Dict[str, Any]:
-    """Normalizes a cable_catalog_master.json SKU into a complete unified WB01..WB07 + Picker record (strictly SI, 0 NaN)."""
-    geo = dict(raw.get("geometry") or {})
+    """Normalizes both v4.0 (geometry_mm, environment, sheath_code) and legacy v3.3/custom cable SKUs into a unified WB01..WB07 record (strictly SI, 0 NaN)."""
+    geo_raw = dict(raw.get("geometry_mm") or raw.get("geometry") or {})
     elec = dict(raw.get("electrical") or {})
     amp = dict(raw.get("ampacity_A") or {})
 
     cid = str(raw.get("id") or "")
     manufacturer = str(raw.get("manufacturer") or "IEC Standard")
-    series = str(raw.get("series") or "XLPE")
+    series = str(raw.get("series") or raw.get("cable_type") or "XLPE")
     un_kv = float(raw.get("u_n_kV") or raw.get("Un_kV") or 35.0)
-    u_m_kv = float(raw.get("u_m_kV") or raw.get("Um_kV") or (550.0 if un_kv >= 400 else 245.0 if un_kv >= 200 else 123.0 if un_kv >= 100 else 72.5 if un_kv >= 60 else 40.5 if un_kv >= 30 else 24.0 if un_kv >= 15 else 1.2))
-    v_class = str(raw.get("voltage_class") or _infer_voltage_class(un_kv))
-    v_rating = str(raw.get("voltage_rating") or f"{un_kv:g} kV")
-    application = str(raw.get("application") or ("submarine_cable" if raw.get("is_submarine") else "onshore_cable"))
-    is_sub = application == "submarine_cable" or bool(raw.get("is_submarine"))
+    u_m_kv = float(
+        raw.get("u_m_kV")
+        or raw.get("Um_kV")
+        or (
+            550.0 if un_kv >= 400 else
+            245.0 if un_kv >= 200 else
+            170.0 if un_kv >= 150 else
+            145.0 if un_kv >= 125 else
+            123.0 if un_kv >= 100 else
+            72.5 if un_kv >= 60 else
+            40.5 if un_kv >= 33 else
+            36.0 if un_kv >= 28 else
+            24.0 if un_kv >= 15 else 1.2
+        )
+    )
+    v_class = str(raw.get("voltage_class") or _infer_voltage_class(un_kv)).upper()
+    v_rating = str(raw.get("voltage_designation") or raw.get("voltage_rating") or f"{un_kv:g} kV")
+
+    env_raw = str(raw.get("environment") or "").strip().lower()
+    if env_raw in ("submarine", "subsea"):
+        environment = "submarine"
+        application = "submarine_cable"
+    elif env_raw in ("onshore", "land"):
+        environment = "onshore"
+        application = "onshore_cable"
+    else:
+        is_sub_hint = str(raw.get("application") or "") == "submarine_cable" or bool(raw.get("is_submarine"))
+        environment = "submarine" if is_sub_hint else "onshore"
+        application = "submarine_cable" if is_sub_hint else "onshore_cable"
+    is_sub = environment == "submarine"
+
     cores = int(raw.get("cores") or 1)
     mat = str(raw.get("conductor_material") or "Cu")
     area = float(raw.get("area_mm2") or raw.get("section_mm2") or 300.0)
 
-    # Layer-by-layer geometry with guaranteed physical constraints (r_i > r_c, d_outer > 2*r_i)
-    d_c = float(geo.get("d_conductor_mm") or (2.0 * float(raw["r_c_mm"]) if raw.get("r_c_mm") else round(1.13 * math.sqrt(area / 0.85), 2)))
+    # Layer-by-layer geometry supporting BOTH v4.0 (geometry_mm.*) and v3.3 (geometry.*_mm)
+    d_c = float(
+        geo_raw.get("d_conductor")
+        or geo_raw.get("d_conductor_mm")
+        or (2.0 * float(raw["r_c_mm"]) if raw.get("r_c_mm") else round(1.13 * math.sqrt(area / 0.85), 2))
+    )
     r_c = round(max(1.0, d_c / 2.0), 3)
-    t_cs = float(geo.get("t_conductor_screen_mm") or (1.2 if un_kv >= 100 else 0.8 if un_kv >= 20 else 0.0))
-    t_ins = float(geo.get("t_insulation_mm") or (27.0 if un_kv >= 400 else 22.0 if un_kv >= 200 else 14.0 if un_kv >= 100 else 11.0 if un_kv >= 60 else 10.5 if un_kv >= 30 else 5.5 if un_kv >= 15 else 1.4))
-    t_is = float(geo.get("t_insulation_screen_mm") or (1.0 if un_kv >= 100 else 0.8 if un_kv >= 20 else 0.0))
+    t_cs = float(
+        geo_raw.get("t_conductor_screen")
+        if geo_raw.get("t_conductor_screen") is not None
+        else geo_raw.get("t_conductor_screen_mm")
+        if geo_raw.get("t_conductor_screen_mm") is not None
+        else (1.2 if un_kv >= 100 else 0.8 if un_kv >= 20 else 0.0)
+    )
+    t_ins = float(
+        geo_raw.get("t_insulation")
+        or geo_raw.get("t_insulation_mm")
+        or (27.0 if un_kv >= 400 else 22.0 if un_kv >= 200 else 14.0 if un_kv >= 100 else 11.0 if un_kv >= 60 else 10.5 if un_kv >= 30 else 5.5 if un_kv >= 15 else 1.4)
+    )
+    t_is = float(
+        geo_raw.get("t_insulation_screen")
+        if geo_raw.get("t_insulation_screen") is not None
+        else geo_raw.get("t_insulation_screen_mm")
+        if geo_raw.get("t_insulation_screen_mm") is not None
+        else (1.0 if un_kv >= 100 else 0.8 if un_kv >= 20 else 0.0)
+    )
 
-    if geo.get("d_insulation_mm"):
-        r_i = round(max(r_c + 0.5, float(geo["d_insulation_mm"]) / 2.0), 3)
+    if geo_raw.get("d_insulation_mm"):
+        r_i = round(max(r_c + 0.5, float(geo_raw["d_insulation_mm"]) / 2.0), 3)
     elif raw.get("r_i_mm"):
         r_i = round(max(r_c + 0.5, float(raw["r_i_mm"])), 3)
     else:
         r_i = round(r_c + t_cs + t_ins, 3)
 
-    screen_type = str(geo.get("screen_type") or ("none" if v_class == "LV" else "lead_sheath" if is_sub else "copper_wire_screen"))
-    if screen_type == "None" or not screen_type:
-        screen_type = "none"
+    # Sheath code & screen type normalization (v4.0 CAS/SAS/LEAD/CWS/LEAD_SWA/CWS_SWA/CTS_STA/PVC)
+    raw_scode = str(raw.get("sheath_code") or "").strip().upper()
+    raw_scr = str(geo_raw.get("screen_type") or raw.get("screen_type") or "").strip().lower()
+    if raw_scode:
+        sheath_code = raw_scode
+        screen_type = {
+            "CAS": "corrugated_al_sheath",
+            "SAS": "smooth_al_sheath",
+            "LEAD": "lead_sheath",
+            "LEAD_SWA": "lead_sheath",
+            "CWS": "copper_wire_screen",
+            "CWS_SWA": "copper_wire_screen",
+            "CTS_STA": "copper_tape_screen",
+            "PVC": "none",
+        }.get(raw_scode, "copper_wire_screen")
+    else:
+        if raw_scr in ("", "none"):
+            if v_class == "LV":
+                screen_type, sheath_code = "none", "PVC"
+            elif is_sub or str(raw.get("sheath_material") or "").upper() == "PB":
+                screen_type, sheath_code = "lead_sheath", ("LEAD_SWA" if is_sub else "LEAD")
+            elif str(raw.get("sheath_material") or "").upper() == "AL":
+                screen_type, sheath_code = "corrugated_al_sheath", "CAS"
+            else:
+                screen_type, sheath_code = "copper_wire_screen", ("CWS_SWA" if is_sub else "CWS")
+        else:
+            screen_type = raw_scr
+            sheath_code = {
+                "corrugated_al_sheath": "CAS",
+                "smooth_al_sheath": "SAS",
+                "lead_sheath": "LEAD_SWA" if is_sub else "LEAD",
+                "copper_wire_screen": "CWS_SWA" if is_sub else "CWS",
+                "copper_tape_screen": "CTS_STA",
+                "none": "PVC",
+            }.get(screen_type, "CWS")
 
-    t_metal = float(geo.get("t_metal_sheath_mm") or raw.get("sheath_thickness_mm") or (2.1 if screen_type in ("lead_sheath", "corrugated_al_sheath") else 1.2 if screen_type == "copper_wire_screen" else 0.5))
-    t_outer = float(geo.get("t_outer_sheath_mm") or (4.0 if un_kv >= 100 else 3.0 if un_kv >= 20 else 1.8))
+    t_metal = float(
+        geo_raw.get("t_metallic_sheath")
+        or geo_raw.get("t_metal_sheath_mm")
+        or raw.get("sheath_thickness_mm")
+        or (2.0 if sheath_code in ("CAS", "LEAD", "LEAD_SWA") else 1.4 if sheath_code == "SAS" else 1.2 if sheath_code in ("CWS", "CWS_SWA") else 0.3)
+    )
+    t_outer = float(
+        geo_raw.get("t_outer_sheath")
+        or geo_raw.get("t_outer_sheath_mm")
+        or (4.0 if un_kv >= 100 else 3.0 if un_kv >= 20 else 1.8)
+    )
 
-    if geo.get("d_screen_out_mm"):
-        r_screen_mean = round(max(r_i + 0.3, float(geo["d_screen_out_mm"]) / 2.0 - t_metal / 2.0), 3)
-    elif geo.get("d_screen_in_mm"):
-        r_screen_mean = round(max(r_i + 0.3, float(geo["d_screen_in_mm"]) / 2.0 + t_metal / 2.0), 3)
+    if geo_raw.get("d_screen_out_mm"):
+        r_screen_mean = round(max(r_i + 0.3, float(geo_raw["d_screen_out_mm"]) / 2.0 - t_metal / 2.0), 3)
+    elif geo_raw.get("d_screen_in_mm"):
+        r_screen_mean = round(max(r_i + 0.3, float(geo_raw["d_screen_in_mm"]) / 2.0 + t_metal / 2.0), 3)
     elif raw.get("sheath_r_mean_mm"):
         r_screen_mean = round(max(r_i + 0.3, float(raw["sheath_r_mean_mm"])), 3)
     else:
         r_screen_mean = round(r_i + t_is + t_metal / 2.0, 3)
 
     # Outer diameter (ensuring strictly > 2 * r_i for WB02 Kennelly validation)
-    raw_od = geo.get("od_mm") or raw.get("d_outer_mm")
-    if not raw_od and geo.get("core_od_mm"):
-        raw_od = float(geo["core_od_mm"]) * (2.16 if cores == 3 else 1.0) + (18.0 if is_sub else 6.0)
+    raw_od = geo_raw.get("outer_diameter") or geo_raw.get("od_mm") or raw.get("d_outer_mm")
+    if not raw_od and (geo_raw.get("core_od") or geo_raw.get("core_od_mm")):
+        raw_od = float(geo_raw.get("core_od") or geo_raw.get("core_od_mm")) * (2.16 if cores == 3 else 1.0) + (18.0 if is_sub else 6.0)
     min_od = round(2.0 * (r_screen_mean + t_metal / 2.0 + t_outer) * (2.15 if cores == 3 and is_sub else 1.0), 1)
     d_outer = round(max(float(raw_od) if raw_od else min_od, 2.0 * r_i + 4.0), 1)
+    weight_kg_m = float(geo_raw.get("weight_kg_m") or raw.get("weight_kg_m") or 0.0)
 
-    # Screen/sheath material, type (IEC 60949 Sec 5.3 vs 6.1), and cross-section
-    if screen_type == "lead_sheath":
+    # Screen/sheath material, IEC 60949 mode (Sec 5.3 wire vs Sec 6.1 tube), and cross-section
+    if sheath_code in ("LEAD", "LEAD_SWA"):
         sh_mat, sh_type = "Pb", "tube_6_1"
-        sh_sec = round(math.pi * (2.0 * r_screen_mean) * t_metal, 1)
+        sh_sec = float(raw.get("sheath_section_mm2") or round(math.pi * (2.0 * r_screen_mean) * t_metal, 1))
         s_1wire = 1.0
-    elif screen_type == "corrugated_al_sheath":
+    elif sheath_code in ("CAS", "SAS"):
         sh_mat, sh_type = "Al", "tube_6_1"
-        sh_sec = round(math.pi * (2.0 * r_screen_mean) * t_metal, 1)
+        sh_sec = float(raw.get("sheath_section_mm2") or round(math.pi * (2.0 * r_screen_mean) * t_metal, 1))
         s_1wire = 1.0
-    elif screen_type == "copper_wire_screen":
+    elif sheath_code in ("CWS", "CWS_SWA"):
         sh_mat, sh_type = "Cu", "wire_5_3"
-        w_d = float(geo.get("cws_wire_d_mm") or 1.2)
-        w_cnt = int(geo.get("cws_wire_count") or max(28, int(round(area / 12))))
-        s_1wire = round(math.pi * (w_d ** 2) / 4.0, 3)
-        sh_sec = round(max(25.0, w_cnt * s_1wire), 1)
-    elif screen_type == "copper_tape_screen":
+        if geo_raw.get("cws_spec"):
+            sh_sec, s_1wire = _parse_cws_spec(geo_raw["cws_spec"], area)
+        else:
+            w_d = float(geo_raw.get("cws_wire_d_mm") or 1.2)
+            w_cnt = int(geo_raw.get("cws_wire_count") or max(28, int(round(area / 12))))
+            s_1wire = round(math.pi * (w_d ** 2) / 4.0, 3)
+            sh_sec = float(raw.get("sheath_section_mm2") or round(max(25.0, w_cnt * s_1wire), 1))
+    elif sheath_code == "CTS_STA":
         sh_mat, sh_type = "Cu", "tube_6_1"
-        sh_sec = round(max(25.0, math.pi * (2.0 * r_screen_mean) * 0.25), 1)
+        sh_sec = float(raw.get("sheath_section_mm2") or round(max(25.0, math.pi * (2.0 * r_screen_mean) * 0.25), 1))
         s_1wire = 1.0
     else:
         sh_mat, sh_type = "Cu", "wire_5_3"
-        sh_sec = round(max(16.0, area * 0.25), 1)
+        sh_sec = float(raw.get("sheath_section_mm2") or round(max(16.0, area * 0.25), 1))
         s_1wire = 1.0
 
-    # Armour (for submarine / armoured cables)
-    has_armour = bool(geo.get("armour_type")) or is_sub or bool(raw.get("armour_section_mm2"))
+    # Armour (submarine SWA or onshore STA)
+    has_armour = (
+        bool(geo_raw.get("armour_wires"))
+        or bool(geo_raw.get("armour_type"))
+        or ("SWA" in sheath_code)
+        or ("STA" in sheath_code)
+        or is_sub
+        or bool(raw.get("armour_section_mm2"))
+    )
     arm_mat = "Steel"
     if has_armour:
-        arm_cnt = int(geo.get("armour_wire_count") or 58)
-        arm_sec = float(raw.get("armour_section_mm2") or round(max(650.0, arm_cnt * math.pi * (5.0 ** 2) / 4.0), 1))
+        arm_cnt = int(geo_raw.get("armour_wire_count") or max(48, int(round(d_outer * 0.52))))
+        arm_sec = float(
+            raw.get("armour_section_mm2")
+            or (round(max(650.0, arm_cnt * math.pi * (5.0 ** 2) / 4.0), 1) if (is_sub or "SWA" in sheath_code) else round(max(120.0, math.pi * d_outer * 0.8), 1))
+        )
     else:
         arm_sec = 0.0
 
-    # Electrical parameters
+    # Electrical parameters (supporting v4.0 *_est & *_trefoil_* keys AND v3.3 keys)
     alpha = 0.00393 if mat.upper() == "CU" else 0.00403
     r20 = float(elec.get("r_dc_20_ohm_km") or raw.get("R20_ohm_km") or round((17.8 if mat == "Cu" else 28.9) / max(1.0, area), 5))
-    r90 = float(elec.get("r_ac_90_ohm_km") or raw.get("R90_ohm_km") or round(r20 * (1.0 + alpha * 70.0) * (1.03 if area >= 500 else 1.01), 5))
-    eps_r = float(geo.get("eps_r") or raw.get("eps_r") or 2.5)
+    r90 = float(
+        elec.get("r_ac_90_ohm_km")
+        or elec.get("r_ac_90_ohm_km_est")
+        or raw.get("R90_ohm_km")
+        or round(r20 * (1.0 + alpha * 70.0) * (1.03 if area >= 500 else 1.01), 5)
+    )
+    eps_r = float(geo_raw.get("eps_r") or raw.get("eps_r") or 2.5)
     tan_d = float(elec.get("tan_delta") or raw.get("tan_d") or (0.001 if un_kv >= 10 else 0.004))
-    c_uF = float(elec.get("c_uF_km") or raw.get("C_uF_km") or round((0.05563 * eps_r) / max(0.35, math.log(max(1.15, r_i / max(0.5, r_c)))), 4))
-    x_ohm = float(elec.get("x_ohm_km") or raw.get("X_ohm_km") or round(0.085 + 0.015 * math.log(max(2.0, d_outer / max(2.0, d_c))), 4))
-    l_mH = float(elec.get("l_mH_km") or round(x_ohm / (2.0 * math.pi * 50.0) * 1000.0, 3))
-    i_sc_core = float(elec.get("i_sc_core_1s_kA") or round((143.0 if mat == "Cu" else 94.0) * area / 1000.0, 2))
-    i_sc_screen = float(elec.get("i_sc_screen_1s_kA") or round(max(4.5, sh_sec * (41.0 if sh_mat == "Pb" else 143.0 if sh_mat == "Cu" else 94.0) * 0.63 / 1000.0), 2))
+    c_uF = float(
+        elec.get("capacitance_uF_km")
+        or elec.get("c_uF_km")
+        or raw.get("C_uF_km")
+        or round((0.05563 * eps_r) / max(0.35, math.log(max(1.15, r_i / max(0.5, r_c)))), 4)
+    )
+    x_ohm = float(
+        elec.get("reactance_ohm_km")
+        or elec.get("reactance_trefoil_ohm_km_est")
+        or elec.get("x_ohm_km")
+        or raw.get("X_ohm_km")
+        or round(0.085 + 0.015 * math.log(max(2.0, d_outer / max(2.0, d_c))), 4)
+    )
+    l_mH = float(
+        elec.get("inductance_mH_km")
+        or elec.get("inductance_trefoil_mH_km_est")
+        or elec.get("l_mH_km")
+        or round(x_ohm / (2.0 * math.pi * 50.0) * 1000.0, 3)
+    )
+    ic_A_km = float(
+        elec.get("charging_current_A_km")
+        or elec.get("charging_current_A_km_est")
+        or round(2.0 * math.pi * 50.0 * c_uF * 1e-6 * (un_kv * 1000.0 / math.sqrt(3.0)), 3)
+    )
+    i_sc_core = float(
+        elec.get("i_sc_1s_core_kA")
+        or elec.get("i_sc_core_1s_kA")
+        or round((143.0 if mat == "Cu" else 94.0) * area / 1000.0, 2)
+    )
+    i_sc_screen = float(
+        elec.get("i_sc_1s_screen_kA")
+        or elec.get("i_sc_screen_1s_kA")
+        or round(max(4.5, sh_sec * (32.0 if sh_mat == "Pb" else 143.0 if sh_mat == "Cu" else 94.0) * 0.72 / 1000.0), 2)
+    )
 
-    # Ampacity selection (direct_buried -> seabed -> air -> synthesized fallback)
+    # Ampacity selection (v4.0 buried_in_duct / seabed_25C_07 + v3.3 duct / seabed_3m_25C_07)
     i_amp = float(
         amp.get("direct_buried")
+        or amp.get("seabed_25C_07")
         or amp.get("seabed_3m_25C_07")
+        or amp.get("seabed_30C_08")
         or amp.get("seabed_3m_30C_08")
+        or amp.get("buried_in_duct")
+        or amp.get("duct")
         or amp.get("air_trefoil")
         or amp.get("air_40C")
         or raw.get("I_amp_A")
         or round((27.0 if mat == "Cu" else 21.0) * (area ** 0.54), 0)
     )
-    if not amp:
-        amp = (
-            {"seabed_3m_25C_07": round(i_amp), "seabed_3m_30C_08": round(i_amp * 0.92), "air_40C": round(i_amp * 1.05)}
+    amp_norm = dict(amp)
+    if not amp_norm:
+        amp_norm = (
+            {"seabed_25C_07": round(i_amp), "seabed_30C_08": round(i_amp * 0.91), "air_40C": round(i_amp * 1.04)}
             if is_sub
-            else {"direct_buried": round(i_amp), "duct": round(i_amp * 0.91), "air_trefoil": round(i_amp * 1.12), "air_flat": round(i_amp * 1.24)}
+            else {"direct_buried": round(i_amp), "buried_in_duct": round(i_amp * 0.91), "air_trefoil": round(i_amp * 1.12), "air_flat": round(i_amp * 1.24)}
         )
+    if "buried_in_duct" in amp_norm and "duct" not in amp_norm:
+        amp_norm["duct"] = amp_norm["buried_in_duct"]
+    if "seabed_25C_07" in amp_norm and "seabed_3m_25C_07" not in amp_norm:
+        amp_norm["seabed_3m_25C_07"] = amp_norm["seabed_25C_07"]
 
-    screen_tag = {
-        "lead_sheath": "Vỏ chì Pb",
-        "copper_wire_screen": "Màn sợi Cu (CWS)",
-        "corrugated_al_sheath": "Vỏ nhôm gợn sóng (CAS)",
-        "copper_tape_screen": "Băng đồng (CTS)",
-        "none": "Hạ thế XLPE",
-    }.get(screen_type, screen_type)
+    sheath_tag = {
+        "CAS": "Vỏ nhôm gợn sóng (CAS)",
+        "SAS": "Vỏ nhôm trơn (SAS)",
+        "LEAD": "Vỏ chì (LEAD)",
+        "CWS": "Màn sợi đồng (CWS)",
+        "LEAD_SWA": "Cáp biển Vỏ chì + Giáp thép (LEAD_SWA)",
+        "CWS_SWA": "Cáp biển Sợi đồng + Giáp thép (CWS_SWA)",
+        "CTS_STA": "Băng đồng + Giáp băng thép (CTS_STA)",
+        "PVC": "Hạ thế XLPE/PVC",
+    }.get(sheath_code, str(raw.get("sheath_type") or sheath_code))
 
+    area_str = str(int(area)) if float(area).is_integer() else str(area)
     display_name = str(
         raw.get("name")
-        or f"{manufacturer} {v_rating} {cores}x{int(area) if area.is_integer() else area}mm² {mat} ({screen_tag})"
+        or f"{manufacturer} {v_rating} {cores}×{area_str}mm² {mat} ({sheath_tag})"
     )
 
     geo_full = {
-        **geo,
+        **geo_raw,
         "d_conductor_mm": round(d_c, 2),
         "t_conductor_screen_mm": t_cs,
         "t_insulation_mm": t_ins,
         "t_insulation_screen_mm": t_is,
         "screen_type": screen_type,
+        "sheath_code": sheath_code,
         "t_metal_sheath_mm": t_metal,
         "t_outer_sheath_mm": t_outer,
         "od_mm": d_outer,
+        "weight_kg_m": weight_kg_m,
     }
     elec_full = {
         **elec,
@@ -320,6 +509,7 @@ def _normalize_master_record(raw: Dict[str, Any]) -> Dict[str, Any]:
         "c_uF_km": c_uF,
         "x_ohm_km": x_ohm,
         "l_mH_km": l_mH,
+        "charging_current_A_km": ic_A_km,
         "tan_delta": tan_d,
         "i_sc_core_1s_kA": i_sc_core,
         "i_sc_screen_1s_kA": i_sc_screen,
@@ -330,24 +520,35 @@ def _normalize_master_record(raw: Dict[str, Any]) -> Dict[str, Any]:
         "name": display_name,
         "manufacturer": manufacturer,
         "series": series,
+        "cable_type": str(raw.get("cable_type") or series),
+        "standard": str(raw.get("standard") or "IEC 60287 / IEC 60949"),
+        "environment": environment,
+        "application": application,
         "voltage_class": v_class,
         "voltage_rating": v_rating,
+        "voltage_designation": v_rating,
         "Un_kV": un_kv,
+        "u_n_kV": un_kv,
         "Um_kV": u_m_kv,
-        "application": application,
         "cores": cores,
         "conductor_material": mat,
+        "conductor_shape": str(raw.get("conductor_shape") or "CC"),
         "section_mm2": area,
+        "area_mm2": area,
         "r_c_mm": r_c,
         "r_i_mm": r_i,
         "d_outer_mm": d_outer,
+        "weight_kg_m": weight_kg_m,
         "R20_ohm_km": r20,
         "R90_ohm_km": r90,
         "X_ohm_km": x_ohm,
         "C_uF_km": c_uF,
         "L_mH_km": l_mH,
+        "charging_current_A_km": ic_A_km,
         "eps_r": eps_r,
         "tan_d": tan_d,
+        "sheath_code": sheath_code,
+        "sheath_type_label": str(raw.get("sheath_type") or sheath_tag),
         "screen_type": screen_type,
         "sheath_type": sh_type,
         "sheath_material": sh_mat,
@@ -362,10 +563,10 @@ def _normalize_master_record(raw: Dict[str, Any]) -> Dict[str, Any]:
         "I_sc_screen_1s_kA": i_sc_screen,
         "is_submarine": is_sub,
         "is_custom": bool(raw.get("is_custom")),
-        "source": str(raw.get("source") or "Master Catalog"),
+        "source": str(raw.get("source_ref") or raw.get("source") or "Master Catalog v4.0"),
         "geometry": geo_full,
         "electrical": elec_full,
-        "ampacity_A": amp,
+        "ampacity_A": amp_norm,
     }
 
 
@@ -465,7 +666,9 @@ def get_full_catalog() -> Dict[str, Any]:
             merged_cables.append(_normalize_master_record(ext_c))
             existing_ids.add(ext_c["id"])
     return {
+        "schema_version": "4.0.0",
         "cables": merged_cables,
+        "derating_factors": get_derating_factors(),
         "acsr": list(ACSR_CATALOG.values()),
         "opgw": list(OPGW_CATALOG.values()),
         "insulators": list(INSULATOR_CATALOG.values()),
@@ -475,55 +678,93 @@ def get_full_catalog() -> Dict[str, Any]:
 
 
 def filter_cables(
+    environment: Optional[str] = None,
     application: Optional[str] = None,
     voltage_class: Optional[str] = None,
+    u_n_kV: Optional[float] = None,
+    sheath_code: Optional[str] = None,
     manufacturer: Optional[str] = None,
     screen_type: Optional[str] = None,
+    area_mm2: Optional[float] = None,
+    q: Optional[str] = None,
     search: Optional[str] = None,
 ) -> Dict[str, Any]:
     all_cables = get_full_catalog()["cables"]
     filtered: List[Dict[str, Any]] = []
 
+    env_q = (environment or "").strip().lower()
     app_q = (application or "").strip().lower()
+    if env_q in ("onshore", "land", "onshore_cable"):
+        env_q = "onshore"
+    elif env_q in ("submarine", "subsea", "submarine_cable"):
+        env_q = "submarine"
+    if not env_q and app_q and app_q != "all":
+        env_q = "submarine" if "sub" in app_q else "onshore"
+
     vc_q = (voltage_class or "").strip().upper()
+    sh_q = (sheath_code or "").strip().upper()
     mfr_q = (manufacturer or "").strip().lower()
     scr_q = (screen_type or "").strip().lower()
-    s_q = (search or "").strip().lower()
+    s_q = (q or search or "").strip().lower()
 
     for c in all_cables:
-        if app_q and app_q != "all":
-            if str(c.get("application", "")).lower() != app_q:
+        if env_q and env_q != "all":
+            if str(c.get("environment", "")).lower() != env_q:
                 continue
         if vc_q and vc_q != "ALL":
             if str(c.get("voltage_class", "")).upper() != vc_q:
                 continue
+        if u_n_kV is not None:
+            if abs(float(c.get("Un_kV") or 0) - float(u_n_kV)) > 0.5:
+                continue
+        if sh_q and sh_q != "ALL":
+            if str(c.get("sheath_code", "")).upper() != sh_q:
+                continue
         if mfr_q and mfr_q != "all":
-            if mfr_q not in str(c.get("manufacturer", "")).lower():
+            if mfr_q == "custom":
+                if not c.get("is_custom"):
+                    continue
+            elif mfr_q not in str(c.get("manufacturer", "")).lower():
                 continue
         if scr_q and scr_q != "all":
             if scr_q == "armoured_gsw":
                 if float(c.get("armour_section_mm2") or 0) <= 0:
                     continue
-            elif str(c.get("screen_type", "")).lower() != scr_q:
+            elif str(c.get("screen_type", "")).lower() != scr_q and str(c.get("sheath_code", "")).lower() != scr_q:
+                continue
+        if area_mm2 is not None:
+            if abs(float(c.get("section_mm2") or 0) - float(area_mm2)) > 0.5:
                 continue
         if s_q:
-            hay = f"{c.get('id','')} {c.get('name','')} {c.get('manufacturer','')} {c.get('series','')} {c.get('voltage_rating','')} {c.get('section_mm2','')} {c.get('screen_type','')}".lower()
+            hay = (
+                f"{c.get('id','')} {c.get('name','')} {c.get('cable_type','')} {c.get('manufacturer','')} "
+                f"{c.get('series','')} {c.get('voltage_rating','')} {c.get('Un_kV','')} "
+                f"{c.get('section_mm2','')} {c.get('sheath_code','')} {c.get('screen_type','')} {c.get('environment','')}"
+            ).lower()
             if s_q not in hay:
                 continue
         filtered.append(c)
 
     manufacturers = sorted({str(c.get("manufacturer") or "") for c in all_cables if c.get("manufacturer")})
     voltage_classes = [v for v in ("LV", "MV", "HV", "EHV") if any(c.get("voltage_class") == v for c in all_cables)]
+    u_n_values = sorted({float(c.get("Un_kV") or 0) for c in all_cables if float(c.get("Un_kV") or 0) > 0})
+    sheath_codes = sorted({str(c.get("sheath_code") or "") for c in all_cables if c.get("sheath_code")})
     screen_types = sorted({str(c.get("screen_type") or "") for c in all_cables if c.get("screen_type")})
+    areas_mm2 = sorted({float(c.get("section_mm2") or 0) for c in all_cables if float(c.get("section_mm2") or 0) > 0})
 
     return {
+        "schema_version": "4.0.0",
         "total": len(all_cables),
         "filtered": len(filtered),
         "facets": {
+            "environments": ["onshore", "submarine"],
             "applications": ["onshore_cable", "submarine_cable"],
             "voltage_classes": voltage_classes,
+            "u_n_kV": u_n_values,
+            "sheath_codes": sheath_codes,
             "manufacturers": manufacturers,
             "screen_types": screen_types,
+            "areas_mm2": areas_mm2,
         },
         "cables": filtered,
     }

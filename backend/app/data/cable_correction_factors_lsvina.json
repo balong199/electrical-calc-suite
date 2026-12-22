@@ -1,0 +1,104 @@
+{
+  "source": "LS VINA HV Catalogue 2020 (p.28-31) / IEC 60287",
+  "reference_laying_conditions": {
+    "ground_temp_C": 25,
+    "depth_m": 1.5,
+    "soil_thermal_resistivity_Km_W": 1.0,
+    "ambient_air_temp_C": 40,
+    "max_conductor_temp_C": 90,
+    "frequency_Hz": 50,
+    "load_factor": 1.0
+  },
+  "ambient_air_temp_factor": {
+    "20": 1.2,
+    "25": 1.16,
+    "30": 1.1,
+    "35": 1.05,
+    "40": 1.0,
+    "45": 0.94,
+    "50": 0.88
+  },
+  "ground_temp_factor": {
+    "15": 1.08,
+    "20": 1.04,
+    "25": 1.0,
+    "30": 0.96,
+    "35": 0.91,
+    "40": 0.87,
+    "45": 0.83
+  },
+  "soil_thermal_resistivity_factor": {
+    "0.7": 1.14,
+    "1.0": 1.0,
+    "1.2": 0.93,
+    "1.5": 0.84,
+    "2.0": 0.74,
+    "2.5": 0.67,
+    "3.0": 0.61
+  },
+  "depth_of_laying_factor": {
+    "0.50-0.70m": 1.09,
+    "0.71-0.90m": 1.05,
+    "0.91-1.10m": 1.03,
+    "1.11-1.30m": 1.01,
+    "1.31-1.50m": 1.0
+  },
+  "bending_radius_D": {
+    "aluminum_laminated_tape": {
+      "during_install": 25,
+      "after_install": 25
+    },
+    "lead_or_corrugated_al_sheath": {
+      "during_install": 25,
+      "after_install": 20
+    },
+    "smooth_aluminum_sheath": {
+      "during_install": 25,
+      "after_install": 20
+    }
+  },
+  "max_pulling_tension_N_per_mm2": {
+    "pulling_eye_Cu": 70,
+    "pulling_eye_Al": 50,
+    "stocking_grip_Cu": 15,
+    "stocking_grip_Al": 20,
+    "stocking_grip_max_N": 8500
+  },
+  "iec60949_adiabatic_1s_kA_90_to_250C": {
+    "Cu": {
+      "16": 2.29,
+      "25": 3.58,
+      "35": 5.01,
+      "50": 7.15,
+      "70": 10.01,
+      "95": 13.59,
+      "120": 17.16,
+      "150": 21.45,
+      "185": 26.46,
+      "240": 34.3,
+      "300": 42.9,
+      "400": 57.2,
+      "500": 71.5,
+      "630": 90.1,
+      "800": 114.4,
+      "1000": 143.0,
+      "1200": 171.6,
+      "1600": 228.8,
+      "2000": 286.0,
+      "2500": 357.5
+    },
+    "Al": {
+      "240": 22.6,
+      "300": 28.3,
+      "400": 37.7,
+      "500": 47.2,
+      "630": 59.5,
+      "800": 75.5,
+      "1000": 94.4,
+      "1200": 113.3,
+      "1600": 151.1,
+      "2000": 188.9,
+      "2500": 236.2
+    }
+  }
+}
