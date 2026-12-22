@@ -362,16 +362,18 @@ def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcR
         br_rows: List[ExcelRowModel] = [_group_row(1, f"BẢNG TÍNH TRÀO LƯU BFS MÔ HÌNH Π & SỤT ÁP CÁC ĐOẠN TUYẾN {inputs.get('Un_kV', 35)} kV (TÁCH CÁP ĐẤT / BIỂN / ĐZ)", 7)]
         for i, br in enumerate(o.get("branches", []), start=2):
             tl = type_labels.get(br["line_type"], br["line_type"])
+            l_km = float(br.get("length_km", 0.0))
+            l_m = float(br.get("length_m", l_km * 1000.0))
             br_rows.append(
                 ExcelRowModel(
                     row_id=f"m06_br_{i}", row_num=i,
                     cells=[
                         _cell_lbl(f"A{i}", br["branch_id"]),
                         _cell_lbl(f"B{i}", f"{br['from_node']} → {br['to_node']} [{tl}]"),
-                        _cell_fx(f"C{i}", br["length_km"], "km"),
-                        _cell_fx(f"D{i}", f"{br['I_A']} A ({br['loading_pct']}%)", "A"),
-                        _cell_fx(f"E{i}", f"{br['V_to_pu']} pu (ΔU {br['dU_pct']}%)", "pu"),
-                        _cell_fx(f"F{i}", f"{br['P_loss_kW']} kW | Ic={br['Ic_A']} A", "kW"),
+                        _cell_fx(f"C{i}", f"{l_km:.3f} km ({round(l_m)} m)", "km"),
+                        _cell_fx(f"D{i}", f"{float(br['I_A']):.2f} A ({float(br['loading_pct']):.1f}%)", "A"),
+                        _cell_fx(f"E{i}", f"{float(br['V_to_pu']):.4f} pu (ΔU {float(br['dU_pct']):.3f}%)", "pu"),
+                        _cell_fx(f"F{i}", f"{float(br['P_loss_kW']):.2f} kW | Ic={float(br['Ic_A']):.2f} A", "kW"),
                         _cell_st(f"G{i}", br["status"]),
                     ],
                 )
@@ -380,34 +382,36 @@ def attach_workbook_sheets(mod_id: str, inputs: Dict[str, Any], res: ModuleCalcR
         br_rows.append(_group_row(r_b, "PHÂN TÁCH TỔN THẤT & DÒNG ĐIỆN DUNG THEO LOẠI TUYẾN (ĐẤT / BIỂN / ĐZ)", 7))
         br_rows.append(ExcelRowModel(row_id="m06_sub_land", row_num=r_b + 1, cells=[
             _cell_lbl(f"A{r_b+1}", "Cáp đất"), _cell_lbl(f"B{r_b+1}", "Tổng cáp ngầm trên đất liền"),
-            _cell_lbl(f"C{r_b+1}", "-"), _cell_fx(f"D{r_b+1}", o.get("P_loss_cable_kW", 0.0), "kW"),
-            _cell_lbl(f"E{r_b+1}", "kW"), _cell_fx(f"F{r_b+1}", f"Ic = {o['Ic_cable_A']} A", "A"), _cell_st(f"G{r_b+1}", "PASS"),
+            _cell_lbl(f"C{r_b+1}", "-"), _cell_fx(f"D{r_b+1}", round(float(o.get("P_loss_cable_kW", 0.0)), 2), "kW"),
+            _cell_lbl(f"E{r_b+1}", "kW"), _cell_fx(f"F{r_b+1}", f"Ic = {float(o['Ic_cable_A']):.2f} A", "A"), _cell_st(f"G{r_b+1}", "PASS"),
         ]))
         br_rows.append(ExcelRowModel(row_id="m06_sub_sea", row_num=r_b + 2, cells=[
             _cell_lbl(f"A{r_b+2}", "Cáp biển"), _cell_lbl(f"B{r_b+2}", "Tổng cáp ngầm biển (Submarine 33/66kV)"),
-            _cell_lbl(f"C{r_b+2}", "-"), _cell_fx(f"D{r_b+2}", o.get("P_loss_submarine_kW", 0.0), "kW"),
-            _cell_lbl(f"E{r_b+2}", "kW"), _cell_fx(f"F{r_b+2}", f"Ic = {o.get('Ic_submarine_A', 0.0)} A", "A"), _cell_st(f"G{r_b+2}", "PASS"),
+            _cell_lbl(f"C{r_b+2}", "-"), _cell_fx(f"D{r_b+2}", round(float(o.get("P_loss_submarine_kW", 0.0)), 2), "kW"),
+            _cell_lbl(f"E{r_b+2}", "kW"), _cell_fx(f"F{r_b+2}", f"Ic = {float(o.get('Ic_submarine_A', 0.0)):.2f} A", "A"), _cell_st(f"G{r_b+2}", "PASS"),
         ]))
         br_rows.append(ExcelRowModel(row_id="m06_sub_ohl", row_num=r_b + 3, cells=[
             _cell_lbl(f"A{r_b+3}", "ĐZ không"), _cell_lbl(f"B{r_b+3}", "Tổng đường dây trên không (OHL)"),
-            _cell_lbl(f"C{r_b+3}", "-"), _cell_fx(f"D{r_b+3}", o.get("P_loss_ohl_kW", 0.0), "kW"),
-            _cell_lbl(f"E{r_b+3}", "kW"), _cell_fx(f"F{r_b+3}", f"Ic = {o['Ic_ohl_A']} A", "A"), _cell_st(f"G{r_b+3}", "PASS"),
+            _cell_lbl(f"C{r_b+3}", "-"), _cell_fx(f"D{r_b+3}", round(float(o.get("P_loss_ohl_kW", 0.0)), 2), "kW"),
+            _cell_lbl(f"E{r_b+3}", "kW"), _cell_fx(f"F{r_b+3}", f"Ic = {float(o['Ic_ohl_A']):.2f} A", "A"), _cell_st(f"G{r_b+3}", "PASS"),
         ]))
         r_tot = r_b + 4
         br_rows.append(ExcelRowModel(row_id="m06_tot", row_num=r_tot, is_total=True, cells=[
-            _cell_lbl(f"A{r_tot}", "TỔNG CỘNG"), _cell_lbl(f"B{r_tot}", f"P_phát = {o['total_P_gen_MW']} MW"),
-            _cell_fx(f"C{r_tot}", f"ΔP = {o['total_P_loss_kW']} kW", "kW"), _cell_fx(f"D{r_tot}", f"{o['loss_pct']}%", "%", ft[0].latex, ft[0].substituted),
-            _cell_fx(f"E{r_tot}", f"Vmax = {o['V_max_pu']} pu", "pu"), _cell_fx(f"F{r_tot}", f"Ic = {o['Ic_total_A']} A", "A", ft[1].latex, ft[1].substituted),
+            _cell_lbl(f"A{r_tot}", "TỔNG CỘNG"), _cell_lbl(f"B{r_tot}", f"P_phát = {float(o['total_P_gen_MW']):.2f} MW"),
+            _cell_fx(f"C{r_tot}", f"ΔP = {float(o['total_P_loss_kW']):.2f} kW", "kW"), _cell_fx(f"D{r_tot}", f"{float(o['loss_pct']):.3f}%", "%", ft[0].latex, ft[0].substituted),
+            _cell_fx(f"E{r_tot}", f"Vmax = {float(o['V_max_pu']):.4f} pu", "pu"), _cell_fx(f"F{r_tot}", f"Ic = {float(o['Ic_total_A']):.2f} A", "A", ft[1].latex, ft[1].substituted),
             _cell_st(f"G{r_tot}", res.overall_status),
         ]))
         s_ic = [
             _group_row(1, f"KIỂM TRA CHẾ ĐỘ TRUNG TÍNH & THÔNG SỐ CHUNG {inputs.get('Un_kV', 35)} kV (QCVN 26:2025/BCT — FIX BUG-06)", 6),
             ExcelRowModel(row_id="m06_u", row_num=2, cells=[_cell_lbl("A2", "Un"), _cell_lbl("B2", "Cấp điện áp mạng thu gom"), _cell_in("C2", inputs.get("Un_kV"), "Un_kV", "kV"), _cell_lbl("D2", "kV"), _cell_lbl("E2", "22 / 35 / 66 kV Biển / 110 kV"), _cell_st("F2", "PASS")]),
-            ExcelRowModel(row_id="m06_vs", row_num=3, cells=[_cell_lbl("A3", "V_slack"), _cell_lbl("B3", "Điện áp nút nguồn (TBA)"), _cell_in("C3", inputs.get("V_slack_pu"), "V_slack_pu", "pu"), _cell_lbl("D3", "pu"), _cell_lbl("E3", "0.90 – 1.10 pu"), _cell_st("F3", "PASS")]),
-            ExcelRowModel(row_id="m06_n1", row_num=4, cells=[_cell_lbl("A4", "Chế độ TT"), _cell_lbl("B4", "Chế độ nối đất trung tính"), _cell_in("C4", inputs.get("neutral_mode"), "neutral_mode", "", "select", [{"value": "isolated", "label": "Trung tính cách ly (≤10A)"}, {"value": "petersen", "label": "Cuộn Petersen"}, {"value": "ngr", "label": "Điện trở NGR"}, {"value": "solid", "label": "Nối đất trực tiếp"}]), _cell_lbl("D4", "-"), _cell_lbl("E4", str(o["fault_check_mode"])), _cell_st("F4", res.checks[0].status)]),
-            ExcelRowModel(row_id="m06_n2", row_num=5, cells=[_cell_lbl("A5", "Ic_GĐ2"), _cell_lbl("B5", "Dòng điện dung cộng thêm từ GĐ2"), _cell_in("C5", inputs.get("phase2_extra_Ic_A"), "phase2_extra_Ic_A", "A"), _cell_lbl("D5", "A"), _cell_lbl("E5", "Nếu vận hành chung thanh cái"), _cell_st("F5", "PASS")]),
-            ExcelRowModel(row_id="m06_n3", row_num=6, cells=[_cell_lbl("A6", "Scale P"), _cell_lbl("B6", "Hệ số công suất phát toàn mạng"), _cell_in("C6", inputs.get("power_scale"), "power_scale", "pu"), _cell_lbl("D6", "pu"), _cell_lbl("E6", "0.0 – 2.0 pu"), _cell_st("F6", "PASS")]),
-            ExcelRowModel(row_id="m06_n4", row_num=7, is_total=True, cells=[_cell_lbl("A7", "Ic_tổng"), _cell_lbl("B7", "Tổng dòng điện dung chạm đất (Đất + Biển + ĐZ + GĐ2)"), _cell_fx("C7", o["Ic_total_A"], "A", ft[1].latex, ft[1].substituted, "QCVN 26:2025"), _cell_lbl("D7", "A"), _cell_lbl("E7", f"Đất {o['Ic_cable_A']}A + Biển {o.get('Ic_submarine_A', 0)}A + ĐZ {o['Ic_ohl_A']}A"), _cell_st("F7", res.checks[0].status)]),
+            ExcelRowModel(row_id="m06_vs", row_num=3, cells=[_cell_lbl("A3", "U_slack"), _cell_lbl("B3", "Điện áp nút nguồn (TBA)"), _cell_in("C3", inputs.get("U_slack_pu", 1.0), "U_slack_pu", "pu"), _cell_lbl("D3", "pu"), _cell_lbl("E3", "0.90 – 1.10 pu"), _cell_st("F3", "PASS")]),
+            ExcelRowModel(row_id="m06_lu", row_num=4, cells=[_cell_lbl("A4", "Đơn vị L"), _cell_lbl("B4", "Đơn vị chiều dài đoạn tuyến (m / km)"), _cell_in("C4", inputs.get("length_unit", "km"), "length_unit", "", "select", [{"value": "km", "label": "km (tự động đổi nếu >150)"}, {"value": "m", "label": "mét (m)"}]), _cell_lbl("D4", "m/km"), _cell_lbl("E4", "auto_detect_meters=True chống tràn số BFS"), _cell_st("F4", "PASS")]),
+            ExcelRowModel(row_id="m06_pf", row_num=5, cells=[_cell_lbl("A5", "Cosφ"), _cell_lbl("B5", "Hệ số công suất mặc định tổ máy"), _cell_in("C5", inputs.get("cosphi_default", 0.95), "cosphi_default", ""), _cell_lbl("D5", "-"), _cell_lbl("E5", "0.85 – 1.00"), _cell_st("F5", "PASS")]),
+            ExcelRowModel(row_id="m06_n1", row_num=6, cells=[_cell_lbl("A6", "Chế độ TT"), _cell_lbl("B6", "Chế độ nối đất trung tính"), _cell_in("C6", inputs.get("neutral_mode"), "neutral_mode", "", "select", [{"value": "isolated", "label": "Trung tính cách ly (≤10A)"}, {"value": "petersen", "label": "Cuộn Petersen"}, {"value": "ngr", "label": "Điện trở NGR"}, {"value": "solid", "label": "Nối đất trực tiếp"}]), _cell_lbl("D6", "-"), _cell_lbl("E6", str(o["fault_check_mode"])), _cell_st("F6", res.checks[0].status)]),
+            ExcelRowModel(row_id="m06_n2", row_num=7, cells=[_cell_lbl("A7", "Ic_GĐ2"), _cell_lbl("B7", "Dòng điện dung cộng thêm từ GĐ2"), _cell_in("C7", inputs.get("phase2_extra_Ic_A"), "phase2_extra_Ic_A", "A"), _cell_lbl("D7", "A"), _cell_lbl("E7", "Nếu vận hành chung thanh cái"), _cell_st("F7", "PASS")]),
+            ExcelRowModel(row_id="m06_n3", row_num=8, cells=[_cell_lbl("A8", "Scale P"), _cell_lbl("B8", "Hệ số công suất phát toàn mạng"), _cell_in("C8", inputs.get("power_scale"), "power_scale", "pu"), _cell_lbl("D8", "pu"), _cell_lbl("E8", "0.0 – 2.0 pu"), _cell_st("F8", "PASS")]),
+            ExcelRowModel(row_id="m06_n4", row_num=9, is_total=True, cells=[_cell_lbl("A9", "Ic_tổng"), _cell_lbl("B9", "Tổng dòng điện dung chạm đất (Đất + Biển + ĐZ + GĐ2)"), _cell_fx("C9", round(float(o["Ic_total_A"]), 2), "A", ft[1].latex, ft[1].substituted, "QCVN 26:2025"), _cell_lbl("D9", "A"), _cell_lbl("E9", f"Đất {float(o['Ic_cable_A']):.2f}A + Biển {float(o.get('Ic_submarine_A', 0)):.2f}A + ĐZ {float(o['Ic_ohl_A']):.2f}A"), _cell_st("F9", res.checks[0].status)]),
         ]
         sheets = [
             ExcelSheetModel(sheet_id="wb06_drop", name="Drop voltage (Tuyến)", color="#2563eb", subtitle="Trào lưu BFS Π-model — Hỗ trợ phân nhánh & Cáp ngầm biển (Submarine)", columns=["Đoạn tuyến", "Từ → Đến [Loại]", "Chiều dài", "Dòng / Tổn thất", "Điện áp nút", "Tổn thất & Ic", "Đáp ứng"], rows=br_rows),

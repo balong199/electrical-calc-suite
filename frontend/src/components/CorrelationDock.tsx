@@ -6,6 +6,7 @@ import type { ModuleCalcResponse, SweepResponse, WorkbookId } from "@/types/suit
 import { WORKBOOK_META } from "@/lib/wbConfigs";
 import EChartBox from "@/components/EChartBox";
 import SingleLineDiagramSvg from "@/components/SingleLineDiagramSvg";
+import { Wb06FeederSLD, type SldFeeder } from "@/components/wb06/Wb06FeederSLD";
 
 interface CorrelationDockProps {
   wbId: WorkbookId;
@@ -85,15 +86,34 @@ export default function CorrelationDock({
       {/* Live Single-Line Diagram (SLD) synced with Excel & Custom Topology */}
       {result && (
         <div className="p-3 bg-white border-b border-slate-200 space-y-1.5">
-          <div className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
-            <Network className="w-3.5 h-3.5 text-emerald-600" />
-            <span>
-              {wbId === "WB06" || wbId === "WB07" || wbId === "WB08" || wbId === "WB09"
-                ? "Sơ đồ 1 sợi Live (SLD — Tự động cập nhật)"
-                : "Sơ đồ Kỹ thuật Chuẩn IEC / IEEE (Cập nhật Live)"}
-            </span>
-          </div>
-          <SingleLineDiagramSvg wbId={wbId} inputs={inputs} result={result} compact />
+          {wbId === "WB06" && result.outputs?.sld_data ? (
+            <Wb06FeederSLD
+              u_n_kv={Number((result.outputs.sld_data as { u_n_kv?: number }).u_n_kv ?? inputs.Un_kV ?? 35)}
+              feeders={((result.outputs.sld_data as { feeders?: SldFeeder[] }).feeders || [])}
+              summary={(result.outputs.sld_data as {
+                summary: {
+                  total_ic_A: number;
+                  max_du_pct: number;
+                  total_dp_kw: number;
+                  total_dq_kvar: number;
+                  total_dp_pct: number;
+                  segment_count: number;
+                };
+              }).summary}
+            />
+          ) : (
+            <>
+              <div className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
+                <Network className="w-3.5 h-3.5 text-emerald-600" />
+                <span>
+                  {wbId === "WB07" || wbId === "WB08" || wbId === "WB09"
+                    ? "Sơ đồ 1 sợi Live (SLD — Tự động cập nhật)"
+                    : "Sơ đồ Kỹ thuật Chuẩn IEC / IEEE (Cập nhật Live)"}
+                </span>
+              </div>
+              <SingleLineDiagramSvg wbId={wbId} inputs={inputs} result={result} compact />
+            </>
+          )}
         </div>
       )}
 

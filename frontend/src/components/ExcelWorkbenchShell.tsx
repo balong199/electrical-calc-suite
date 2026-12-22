@@ -47,6 +47,7 @@ import CorrelationDock from "@/components/CorrelationDock";
 import MasterCableModal from "@/components/MasterCableModal";
 import CustomTopologyPanel from "@/components/CustomTopologyPanel";
 import SingleLineDiagramSvg from "@/components/SingleLineDiagramSvg";
+import { Wb06FeederSLD, type SldFeeder } from "@/components/wb06/Wb06FeederSLD";
 import ExecutiveKpiStrip from "@/components/ExecutiveKpiStrip";
 import ScenarioComparePanel, { type SavedScenarioItem } from "@/components/ScenarioComparePanel";
 
@@ -319,14 +320,16 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
       const branches = (Array.isArray(inputs.branches) ? inputs.branches : []) as Record<string, unknown>[];
       const n = branches.length + 1;
       const lastNode = branches.length > 0 ? String(branches[branches.length - 1].to_node || "TBA") : "TBA";
+      const isMeterUnit = String(inputs.length_unit ?? "km") === "m";
       const newBr = {
         branch_id: `L${n}_${isSub ? "BIEN" : "CAP"}`,
         from_node: lastNode,
         to_node: `T${n}`,
         line_type: isSub ? "submarine" : "cable",
         catalog_id: String(cable.id || ""),
+        cable_name: String(cable.cable_type || cable.name || cable.id || ""),
         material: String(cable.conductor_material || "Cu"),
-        length_km: 1.5,
+        length_km: isMeterUnit ? 1500 : 1.5,
         R20_ohm_km: Number(cable.R20_ohm_km || 0.06),
         X_ohm_km: Number(cable.X_ohm_km || 0.115),
         C0_uF_km: Number(cable.C_uF_km || 0.24),
@@ -885,7 +888,26 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
           {/* Active Sheet Scroll Container */}
           <div className="flex-1 overflow-auto bg-white">
             {sldTabActive && result ? (
-              <SingleLineDiagramSvg wbId={wbId} inputs={inputs} result={result} />
+              wbId === "WB06" && result.outputs?.sld_data ? (
+                <div className="p-3">
+                  <Wb06FeederSLD
+                    u_n_kv={Number((result.outputs.sld_data as { u_n_kv?: number }).u_n_kv ?? inputs.Un_kV ?? 35)}
+                    feeders={((result.outputs.sld_data as { feeders?: SldFeeder[] }).feeders || [])}
+                    summary={(result.outputs.sld_data as {
+                      summary: {
+                        total_ic_A: number;
+                        max_du_pct: number;
+                        total_dp_kw: number;
+                        total_dq_kvar: number;
+                        total_dp_pct: number;
+                        segment_count: number;
+                      };
+                    }).summary}
+                  />
+                </div>
+              ) : (
+                <SingleLineDiagramSvg wbId={wbId} inputs={inputs} result={result} />
+              )
             ) : activeSheet && result ? (
               activeSheet.sheet_kind === "appendix_a4" ? (
                 <AppendixA4Sheet

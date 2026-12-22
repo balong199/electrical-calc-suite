@@ -487,3 +487,60 @@ def test_master_cable_catalog_v40_380plus_skus_filter_derating_and_wb01_to_wb07(
             b_ms = round(2 * math.pi * 50 * c["C_uF_km"] * 1e-3, 4)
             d7["segments"][0].update({"catalog_id": c["id"], "B_mS_km": b_ms, "X_ohm_km": c["X_ohm_km"]})
             assert client.post("/api/v1/calc/WB07", json=d7).status_code == 200
+
+
+def test_wb06_v41_multi_feeder_sld_and_auto_detect_meters_guard():
+    """Verifies WB06 /api/v1/calc/WB06 Case A (5 submarine rows in meters under km mode -> auto-guard) & Case B (TS1..TS5)."""
+    # Case A: User accidentally enters meters (7974, 874, 1843, 355, 5716) while length_unit='km'
+    payload_a = {
+        "Un_kV": 35.0,
+        "cosphi_default": 1.0,
+        "length_unit": "km",
+        "auto_detect_meters": True,
+        "T_op_cable_C": 90.0,
+        "neutral_mode": "isolated",
+        "branches": [
+            {"branch_id": "2-bờ", "from_node": "WTG2", "to_node": "cáp bờ", "line_type": "submarine", "cable_name": "ZTT 26/35kV 3x300", "material": "Cu", "length_km": 7974, "R20_ohm_km": 0.0601, "X_ohm_km": 0.118, "C0_uF_km": 0.22, "I_amp_A": 585, "P_gen_MW": 8.5, "Q_gen_MVAr": 0.0},
+            {"branch_id": "7-2", "from_node": "WTG7", "to_node": "WTG2", "line_type": "submarine", "cable_name": "ZTT 26/35kV 3x95", "material": "Cu", "length_km": 874, "R20_ohm_km": 0.193, "X_ohm_km": 0.138, "C0_uF_km": 0.15, "I_amp_A": 315, "P_gen_MW": 8.5, "Q_gen_MVAr": 0.0},
+            {"branch_id": "1-2", "from_node": "WTG1", "to_node": "WTG2", "line_type": "submarine", "cable_name": "ZTT 26/35kV 3x95", "material": "Cu", "length_km": 1843, "R20_ohm_km": 0.193, "X_ohm_km": 0.138, "C0_uF_km": 0.15, "I_amp_A": 315, "P_gen_MW": 8.5, "Q_gen_MVAr": 0.0},
+            {"branch_id": "5-bờ", "from_node": "WTG5", "to_node": "cáp bờ", "line_type": "submarine", "cable_name": "ZTT 26/35kV 3x630", "material": "Cu", "length_km": 355, "R20_ohm_km": 0.0283, "X_ohm_km": 0.105, "C0_uF_km": 0.295, "I_amp_A": 840, "P_gen_MW": 8.5, "Q_gen_MVAr": 0.0},
+            {"branch_id": "4-5", "from_node": "WTG4", "to_node": "WTG5", "line_type": "submarine", "cable_name": "ZTT 26/35kV 3x300", "material": "Cu", "length_km": 5716, "R20_ohm_km": 0.0601, "X_ohm_km": 0.118, "C0_uF_km": 0.22, "I_amp_A": 585, "P_gen_MW": 8.5, "Q_gen_MVAr": 0.0},
+        ],
+    }
+    ra = client.post("/api/v1/calc/WB06", json=payload_a)
+    assert ra.status_code == 200, ra.text
+    ba = ra.json()
+    oa = ba["outputs"]
+    assert oa["converged"] is True
+    assert len(oa["branches"]) == 5
+    assert len(oa["sld_data"]["feeders"]) == 2
+    assert 50.0 < oa["Ic_total_A"] < 80.0
+    assert oa["max_v_dev_pct"] < 15.0
+    assert oa["loss_pct"] < 5.0
+    assert any("tự động quy đổi từ mét" in w for w in ba["warnings"])
+
+    # Case B: Exact Feeder TS1..TS5 -> TBA (OHL 35 kV, cosphi=0.95)
+    payload_b = {
+        "Un_kV": 35.0,
+        "cosphi_default": 0.95,
+        "length_unit": "km",
+        "T_op_ohl_C": 20.0,
+        "neutral_mode": "petersen",
+        "branches": [
+            {"branch_id": "1", "from_node": "TS1", "to_node": "TS2", "line_type": "ohl", "cable_name": "ACSR-120/19", "material": "Al", "length_km": 0.430, "R20_ohm_km": 0.244, "X_ohm_km": 0.365, "C0_uF_km": 0.0, "I_amp_A": 380, "P_gen_MW": 6.25, "Q_gen_MVAr": 0.0},
+            {"branch_id": "2", "from_node": "TS2", "to_node": "TS3", "line_type": "ohl", "cable_name": "ACSR-120/19", "material": "Al", "length_km": 0.925, "R20_ohm_km": 0.244, "X_ohm_km": 0.365, "C0_uF_km": 0.0, "I_amp_A": 380, "P_gen_MW": 6.25, "Q_gen_MVAr": 0.0},
+            {"branch_id": "3", "from_node": "TS3", "to_node": "TS4", "line_type": "ohl", "cable_name": "ACSR-185/29", "material": "Al", "length_km": 0.433, "R20_ohm_km": 0.162, "X_ohm_km": 0.351, "C0_uF_km": 0.0, "I_amp_A": 510, "P_gen_MW": 6.25, "Q_gen_MVAr": 0.0},
+            {"branch_id": "4", "from_node": "TS4", "to_node": "TS5", "line_type": "ohl", "cable_name": "ACSR-240/39", "material": "Al", "length_km": 1.135, "R20_ohm_km": 0.120, "X_ohm_km": 0.340, "C0_uF_km": 0.0, "I_amp_A": 610, "P_gen_MW": 6.25, "Q_gen_MVAr": 0.0},
+            {"branch_id": "5", "from_node": "TS5", "to_node": "TBA", "line_type": "ohl", "cable_name": "ACSR-300/39", "material": "Al", "length_km": 1.313, "R20_ohm_km": 0.098, "X_ohm_km": 0.333, "C0_uF_km": 0.0, "I_amp_A": 710, "P_gen_MW": 6.25, "Q_gen_MVAr": 0.0},
+        ],
+    }
+    rb = client.post("/api/v1/calc/WB06", json=payload_b)
+    assert rb.status_code == 200, rb.text
+    ob = rb.json()["outputs"]
+    assert ob["converged"] is True
+    assert len(ob["sld_data"]["feeders"]) == 1
+    assert len(ob["sld_data"]["feeders"][0]["nodes"]) == 5
+    f_tot = ob["sld_data"]["feeders"][0]["totals"]
+    assert 1.5 < f_tot["sum_du_pct"] < 2.2
+    assert 200.0 < f_tot["sum_dp_kw"] < 280.0
+    assert 600.0 < f_tot["sum_dq_kvar"] < 750.0

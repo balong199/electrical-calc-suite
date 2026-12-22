@@ -8,6 +8,16 @@ interface ExecutiveKpiStripProps {
   result: ModuleCalcResponse;
 }
 
+function formatKpiVal(val: number | null | undefined): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return "N/A";
+  const abs = Math.abs(val);
+  if (abs === 0) return "0";
+  if (abs >= 1000) return val.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (abs >= 10) return Number(val.toFixed(2)).toString();
+  if (abs >= 0.1) return Number(val.toFixed(3)).toString();
+  return Number(val.toFixed(4)).toString();
+}
+
 export default function ExecutiveKpiStrip({ result }: ExecutiveKpiStripProps) {
   const checks = result.checks.slice(0, 5);
   if (checks.length === 0) return null;
@@ -46,10 +56,10 @@ export default function ExecutiveKpiStrip({ result }: ExecutiveKpiStripProps) {
               </div>
               <div className="flex items-baseline justify-between gap-1 font-mono">
                 <span className={`text-xs font-extrabold ${isPass ? "text-slate-900" : isWarn ? "text-amber-900" : "text-rose-800"}`}>
-                  {c.value !== null && c.value !== undefined ? c.value : "N/A"} {c.unit}
+                  {formatKpiVal(c.value)} {c.unit}
                 </span>
                 <span className="text-[10px] text-slate-400 truncate">
-                  / {c.limit !== null && c.limit !== undefined ? `${c.limit} ${c.unit}` : "-"}
+                  / {c.limit !== null && c.limit !== undefined ? `${formatKpiVal(c.limit)} ${c.unit}` : "-"}
                 </span>
               </div>
               {util !== null && (

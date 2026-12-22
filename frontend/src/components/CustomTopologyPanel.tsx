@@ -93,10 +93,26 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
   // === WB06: Branched Collector Network + Submarine Cable Editor ===
   if (wbId === "WB06") {
     const branches = (Array.isArray(inputs.branches) ? inputs.branches : []) as Record<string, unknown>[];
+    const lengthUnit = String(inputs.length_unit ?? "km") === "m" ? "m" : "km";
+    const cosphiDef = Number(inputs.cosphi_default ?? 0.95);
 
     const updateBranch = (idx: number, key: string, val: unknown) => {
       const next = branches.map((b, i) => (i === idx ? { ...b, [key]: val } : b));
       onChangeInputs({ ...inputs, branches: next });
+    };
+
+    const switchLengthUnit = (nextUnit: "km" | "m") => {
+      if (nextUnit === lengthUnit) return;
+      // Convert existing displayed numbers cleanly when user toggles m <-> km
+      const factor = nextUnit === "m" ? 1000 : 0.001;
+      const converted = branches.map((b) => {
+        const raw = Number(b.length_km ?? 1);
+        const val = nextUnit === "m"
+          ? Math.round(raw * factor)
+          : Number((raw * factor).toFixed(4));
+        return { ...b, length_km: Math.max(0.001, val) };
+      });
+      onChangeInputs({ ...inputs, length_unit: nextUnit, auto_detect_meters: true, branches: converted });
     };
 
     const addBranch = (lineType: "cable" | "submarine" | "ohl", isSubBranch: boolean) => {
@@ -104,12 +120,13 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
       const lastNode = branches.length > 0 ? String(branches[branches.length - 1].to_node || "TBA") : "TBA";
       const fromNode = isSubBranch && branches.length > 0 ? String(branches[0].to_node || "TBA") : lastNode;
       const toNode = isSubBranch ? `NH${n}` : `T${n}`;
+      const lenMult = lengthUnit === "m" ? 1000 : 1;
       const preset =
         lineType === "submarine"
-          ? { R20_ohm_km: 0.0601, X_ohm_km: 0.115, C0_uF_km: 0.28, I_amp_A: 580, material: "Cu", length_km: 2.5 }
+          ? { cable_name: "ZTT 26/35kV 3x300", R20_ohm_km: 0.0601, X_ohm_km: 0.118, C0_uF_km: 0.22, I_amp_A: 585, material: "Cu", length_km: 2.5 * lenMult }
           : lineType === "ohl"
-          ? { R20_ohm_km: 0.244, X_ohm_km: 0.376, C0_uF_km: 0.0095, I_amp_A: 380, material: "Al", length_km: 3.0 }
-          : { R20_ohm_km: 0.10, X_ohm_km: 0.114, C0_uF_km: 0.245, I_amp_A: 415, material: "Al", length_km: 1.2 };
+          ? { cable_name: "ACSR-120/19", R20_ohm_km: 0.244, X_ohm_km: 0.376, C0_uF_km: 0.0095, I_amp_A: 380, material: "Al", length_km: 3.0 * lenMult }
+          : { cable_name: "3x300 Al XLPE", R20_ohm_km: 0.10, X_ohm_km: 0.114, C0_uF_km: 0.245, I_amp_A: 415, material: "Al", length_km: 1.2 * lenMult };
       const newBr = {
         branch_id: `L${n}_${lineType === "submarine" ? "BIEN" : lineType === "ohl" ? "OHL" : "CAP"}`,
         from_node: fromNode,
@@ -122,6 +139,42 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
       onChangeInputs({ ...inputs, branches: [...branches, newBr] });
     };
 
+    const loadSampleTopology = (presetId: "case_a_sea" | "case_b_ohl") => {
+      if (presetId === "case_a_sea") {
+        onChangeInputs({
+          ...inputs,
+          Un_kV: 35,
+          cosphi_default: 1.0,
+          length_unit: "m",
+          auto_detect_meters: true,
+          T_op_cable_C: 90,
+          branches: [
+            { branch_id: "2-bờ", from_node: "WTG2", to_node: "cáp bờ", line_type: "submarine", cable_name: "ZTT 26/35kV 3x300", material: "Cu", length_km: 7974, R20_ohm_km: 0.0601, X_ohm_km: 0.118, C0_uF_km: 0.22, I_amp_A: 585, P_gen_MW: 8.5, Q_gen_MVAr: 0 },
+            { branch_id: "7-2", from_node: "WTG7", to_node: "WTG2", line_type: "submarine", cable_name: "ZTT 26/35kV 3x95", material: "Cu", length_km: 874, R20_ohm_km: 0.193, X_ohm_km: 0.138, C0_uF_km: 0.15, I_amp_A: 315, P_gen_MW: 8.5, Q_gen_MVAr: 0 },
+            { branch_id: "1-2", from_node: "WTG1", to_node: "WTG2", line_type: "submarine", cable_name: "ZTT 26/35kV 3x95", material: "Cu", length_km: 1843, R20_ohm_km: 0.193, X_ohm_km: 0.138, C0_uF_km: 0.15, I_amp_A: 315, P_gen_MW: 8.5, Q_gen_MVAr: 0 },
+            { branch_id: "5-bờ", from_node: "WTG5", to_node: "cáp bờ", line_type: "submarine", cable_name: "ZTT 26/35kV 3x630", material: "Cu", length_km: 355, R20_ohm_km: 0.0283, X_ohm_km: 0.105, C0_uF_km: 0.295, I_amp_A: 840, P_gen_MW: 8.5, Q_gen_MVAr: 0 },
+            { branch_id: "4-5", from_node: "WTG4", to_node: "WTG5", line_type: "submarine", cable_name: "ZTT 26/35kV 3x300", material: "Cu", length_km: 5716, R20_ohm_km: 0.0601, X_ohm_km: 0.118, C0_uF_km: 0.22, I_amp_A: 585, P_gen_MW: 8.5, Q_gen_MVAr: 0 },
+          ],
+        });
+      } else {
+        onChangeInputs({
+          ...inputs,
+          Un_kV: 35,
+          cosphi_default: 0.95,
+          length_unit: "km",
+          auto_detect_meters: true,
+          T_op_ohl_C: 70,
+          branches: [
+            { branch_id: "1", from_node: "TS1", to_node: "TS2", line_type: "ohl", cable_name: "ACSR-120/19", material: "Al", length_km: 0.43, R20_ohm_km: 0.244, X_ohm_km: 0.365, C0_uF_km: 0.0, I_amp_A: 380, P_gen_MW: 6.25, Q_gen_MVAr: 0 },
+            { branch_id: "2", from_node: "TS2", to_node: "TS3", line_type: "ohl", cable_name: "ACSR-120/19", material: "Al", length_km: 0.925, R20_ohm_km: 0.244, X_ohm_km: 0.365, C0_uF_km: 0.0, I_amp_A: 380, P_gen_MW: 6.25, Q_gen_MVAr: 0 },
+            { branch_id: "3", from_node: "TS3", to_node: "TS4", line_type: "ohl", cable_name: "ACSR-185/29", material: "Al", length_km: 0.433, R20_ohm_km: 0.162, X_ohm_km: 0.351, C0_uF_km: 0.0, I_amp_A: 510, P_gen_MW: 6.25, Q_gen_MVAr: 0 },
+            { branch_id: "4", from_node: "TS4", to_node: "TS5", line_type: "ohl", cable_name: "ACSR-240/39", material: "Al", length_km: 1.135, R20_ohm_km: 0.12, X_ohm_km: 0.34, C0_uF_km: 0.0, I_amp_A: 610, P_gen_MW: 6.25, Q_gen_MVAr: 0 },
+            { branch_id: "5", from_node: "TS5", to_node: "TBA", line_type: "ohl", cable_name: "ACSR-300/39", material: "Al", length_km: 1.313, R20_ohm_km: 0.098, X_ohm_km: 0.333, C0_uF_km: 0.0, I_amp_A: 710, P_gen_MW: 6.25, Q_gen_MVAr: 0 },
+          ],
+        });
+      }
+    };
+
     const removeBranch = (idx: number) => {
       if (branches.length <= 1) return;
       onChangeInputs({ ...inputs, branches: branches.filter((_, i) => i !== idx) });
@@ -130,34 +183,83 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
     return (
       <div className="border-b-2 border-emerald-500 bg-emerald-50/40 px-4 py-3 text-xs">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-emerald-900">
               Biên tập Sơ đồ Tuyến phân nhánh &amp; Cáp ngầm biển (WB06 — {String(inputs.Un_kV ?? 35)} kV)
             </span>
-            <span className="ml-2 text-[11px] text-slate-600">
-              Đặt trùng nút <code className="rounded bg-white px-1">Từ nút</code> để tạo nhánh rẽ (ví dụ: T1 → T2 và T1 → NH2).
+            {/* Explicit m / km Unit Selector with auto_detect_meters guard */}
+            <div className="inline-flex items-center gap-1 rounded border border-emerald-400 bg-white px-1.5 py-0.5 text-[11px]">
+              <span className="font-semibold text-slate-600">Đơn vị L:</span>
+              <button
+                type="button"
+                onClick={() => switchLengthUnit("km")}
+                className={`rounded px-1.5 py-0.5 font-bold transition ${lengthUnit === "km" ? "bg-emerald-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              >
+                km
+              </button>
+              <button
+                type="button"
+                onClick={() => switchLengthUnit("m")}
+                className={`rounded px-1.5 py-0.5 font-bold transition ${lengthUnit === "m" ? "bg-emerald-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              >
+                m
+              </button>
+            </div>
+            <label className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px]">
+              <span className="font-semibold text-slate-600">Cosφ:</span>
+              <input
+                type="number"
+                step="0.01"
+                min={0.5}
+                max={1.0}
+                value={cosphiDef}
+                onChange={(e) => onChangeInputs({ ...inputs, cosphi_default: Math.min(1, Math.max(0.5, Number(e.target.value) || 0.95)) })}
+                className="w-12 bg-amber-50 px-1 text-right font-mono font-bold text-slate-900"
+              />
+            </label>
+            <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-900" title="Nếu nhập > 150 ở chế độ km, hệ thống tự quy đổi từ mét để chống tràn số BFS">
+              Auto-guard m/km: BẬT
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
+              type="button"
+              onClick={() => loadSampleTopology("case_a_sea")}
+              className="rounded border border-cyan-400 bg-cyan-50 px-2 py-1 text-[11px] font-bold text-cyan-900 hover:bg-cyan-100"
+              title="Nạp mẫu 2 tuyến cáp biển 35kV (5 đoạn nhập theo mét)"
+            >
+              Mẫu 2 Tuyến Biển (m)
+            </button>
+            <button
+              type="button"
+              onClick={() => loadSampleTopology("case_b_ohl")}
+              className="rounded border border-amber-400 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+              title="Nạp mẫu tuyến ĐZ trên không TS1–TS5 → TBA (km)"
+            >
+              Mẫu TS1–TS5 (km)
+            </button>
+            <button
+              type="button"
               onClick={() => addBranch("cable", false)}
               className="rounded bg-blue-600 px-2.5 py-1 font-semibold text-white hover:bg-blue-700"
             >
               + Cáp ngầm đất
             </button>
             <button
+              type="button"
               onClick={() => addBranch("submarine", false)}
               className="rounded bg-cyan-600 px-2.5 py-1 font-semibold text-white hover:bg-cyan-700"
             >
-              + Cáp ngầm biển (Submarine)
+              + Cáp ngầm biển
             </button>
             <button
+              type="button"
               onClick={() => addBranch("ohl", true)}
               className="rounded bg-amber-600 px-2.5 py-1 font-semibold text-white hover:bg-amber-700"
             >
               + Nhánh rẽ ĐZ không
             </button>
-            <button onClick={onClose} className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-600 hover:bg-slate-100">
+            <button type="button" onClick={onClose} className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-600 hover:bg-slate-100">
               Thu gọn ✕
             </button>
           </div>
@@ -173,7 +275,7 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
                 <th className="border px-1.5 py-1">Loại tuyến</th>
                 <th className="border px-1.5 py-1">Chọn CatalogDB</th>
                 <th className="border px-1.5 py-1">Vật liệu</th>
-                <th className="border px-1.5 py-1">L (km)</th>
+                <th className="border px-1.5 py-1 bg-emerald-50 text-emerald-900">L ({lengthUnit})</th>
                 <th className="border px-1.5 py-1">R20 (Ω/km)</th>
                 <th className="border px-1.5 py-1">X (Ω/km)</th>
                 <th className="border px-1.5 py-1">C0 (μF/km)</th>
@@ -187,8 +289,8 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
               {branches.map((br, idx) => (
                 <tr key={idx} className="hover:bg-amber-50/40">
                   <td className="border p-0.5"><input className="w-20 bg-amber-50 px-1 py-0.5 font-mono" value={String(br.branch_id ?? "")} onChange={(e) => updateBranch(idx, "branch_id", e.target.value)} /></td>
-                  <td className="border p-0.5"><input className="w-14 bg-amber-50 px-1 py-0.5 font-mono" value={String(br.from_node ?? "")} onChange={(e) => updateBranch(idx, "from_node", e.target.value)} /></td>
-                  <td className="border p-0.5"><input className="w-14 bg-amber-50 px-1 py-0.5 font-mono" value={String(br.to_node ?? "")} onChange={(e) => updateBranch(idx, "to_node", e.target.value)} /></td>
+                  <td className="border p-0.5"><input className="w-16 bg-amber-50 px-1 py-0.5 font-mono" value={String(br.from_node ?? "")} onChange={(e) => updateBranch(idx, "from_node", e.target.value)} /></td>
+                  <td className="border p-0.5"><input className="w-16 bg-amber-50 px-1 py-0.5 font-mono" value={String(br.to_node ?? "")} onChange={(e) => updateBranch(idx, "to_node", e.target.value)} /></td>
                   <td className="border p-0.5">
                     <select className="bg-amber-50 px-1 py-0.5 font-semibold" value={String(br.line_type ?? "cable")} onChange={(e) => updateBranch(idx, "line_type", e.target.value)}>
                       <option value="cable">Cáp ngầm bờ</option>
@@ -198,7 +300,7 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
                   </td>
                   <td className="border p-0.5">
                     <select
-                      className="max-w-[140px] bg-sky-50 px-1 py-0.5 text-[10px] font-medium text-sky-900"
+                      className="max-w-[155px] bg-sky-50 px-1 py-0.5 text-[10px] font-medium text-sky-900"
                       value={String(br.catalog_id ?? "")}
                       onChange={(e) => {
                         const cid = e.target.value;
@@ -208,12 +310,13 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
                         const cObj = (foundCable || foundAcsr) as Record<string, unknown> | undefined;
                         if (!cObj) return;
                         const isAcsr = Boolean(foundAcsr);
-                        const isSub = Boolean(cObj.is_submarine);
+                        const isSub = Boolean(cObj.is_submarine) || String(cObj.environment) === "submarine";
                         const next = branches.map((item, i) =>
                           i === idx
                             ? {
                                 ...item,
                                 catalog_id: cid,
+                                cable_name: String(cObj.cable_type || cObj.name || cid),
                                 line_type: isAcsr ? "ohl" : isSub ? "submarine" : "cable",
                                 material: String(cObj.conductor_material || (isAcsr ? "Al" : item.material || "Cu")).toUpperCase() === "CU" ? "Cu" : "Al",
                                 R20_ohm_km: Number(cObj.R20_ohm_km ?? item.R20_ohm_km ?? 0.1),
@@ -247,7 +350,7 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
                       <option value="Cu">Cu</option>
                     </select>
                   </td>
-                  <td className="border p-0.5"><input type="number" step="0.1" className="w-14 bg-amber-50 px-1 py-0.5 text-right font-mono" value={Number(br.length_km ?? 1)} onChange={(e) => updateBranch(idx, "length_km", Number(e.target.value))} /></td>
+                  <td className="border p-0.5"><input type="number" step={lengthUnit === "m" ? "10" : "0.01"} className="w-16 bg-amber-50 px-1 py-0.5 text-right font-mono font-semibold" value={Number(br.length_km ?? 1)} onChange={(e) => updateBranch(idx, "length_km", Number(e.target.value))} /></td>
                   <td className="border p-0.5"><input type="number" step="0.001" className="w-16 bg-amber-50 px-1 py-0.5 text-right font-mono" value={Number(br.R20_ohm_km ?? 0.1)} onChange={(e) => updateBranch(idx, "R20_ohm_km", Number(e.target.value))} /></td>
                   <td className="border p-0.5"><input type="number" step="0.001" className="w-16 bg-amber-50 px-1 py-0.5 text-right font-mono" value={Number(br.X_ohm_km ?? 0.11)} onChange={(e) => updateBranch(idx, "X_ohm_km", Number(e.target.value))} /></td>
                   <td className="border p-0.5"><input type="number" step="0.005" className="w-16 bg-amber-50 px-1 py-0.5 text-right font-mono" value={Number(br.C0_uF_km ?? 0.24)} onChange={(e) => updateBranch(idx, "C0_uF_km", Number(e.target.value))} /></td>
@@ -255,7 +358,7 @@ export default function CustomTopologyPanel({ wbId, inputs, catalog, onChangeInp
                   <td className="border p-0.5"><input type="number" step="0.5" className="w-14 bg-amber-50 px-1 py-0.5 text-right font-mono" value={Number(br.P_gen_MW ?? 0)} onChange={(e) => updateBranch(idx, "P_gen_MW", Number(e.target.value))} /></td>
                   <td className="border p-0.5"><input type="number" step="0.1" className="w-14 bg-amber-50 px-1 py-0.5 text-right font-mono" value={Number(br.Q_gen_MVAr ?? 0)} onChange={(e) => updateBranch(idx, "Q_gen_MVAr", Number(e.target.value))} /></td>
                   <td className="border p-0.5 text-center">
-                    <button onClick={() => removeBranch(idx)} disabled={branches.length <= 1} className="rounded px-1.5 py-0.5 text-red-600 hover:bg-red-50 disabled:opacity-30">✕</button>
+                    <button type="button" onClick={() => removeBranch(idx)} disabled={branches.length <= 1} className="rounded px-1.5 py-0.5 text-red-600 hover:bg-red-50 disabled:opacity-30">✕</button>
                   </td>
                 </tr>
               ))}

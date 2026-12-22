@@ -83,7 +83,11 @@ export default function EChartBox({
         },
         yAxis: {
           type: "value", name: yLabel, nameGap: 10, nameTextStyle: { fontSize: 10, color: "#475569" },
-          axisLabel: { fontSize: 10, color: "#475569" },
+          axisLabel: {
+            fontSize: 10,
+            color: "#475569",
+            formatter: (v: number) => (Number.isFinite(v) ? Number(v.toFixed(3)).toString() : "0"),
+          },
           splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
         },
         series: series.map((s, idx) => ({
