@@ -1,12 +1,19 @@
 """
 pdf_export.py — FastAPI router for customizable PDF Engineering Report preview & download.
-Supports WeasyPrint (if available) OR Playwright/Chromium OR Print-Ready HTML fallback so Render & Local never fail.
+Runs WeasyPrint in an isolated short-lived subprocess so native Cairo/Pango/FontConfig
+C-heap memory is 100% reclaimed by the OS after every PDF render (prevents OOM 502 on
+512 MB Render containers), with automatic fallback to Print-Ready HTML when WeasyPrint
+or GTK/Pango libraries are unavailable (e.g. Windows 11 local).
 """
 from __future__ import annotations
+
 import re
+import subprocess
+import sys
 import unicodedata
-from typing import Any, Dict, List
-from fastapi import APIRouter, HTTPException
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, Field
 
@@ -28,6 +35,33 @@ def _safe_ascii_filename(raw: str, fallback: str = "PLTT_DIEN_BCNCKT.pdf") -> st
     return s
 
 
+_WEASYPRINT_WORKER = (
+    "import sys; "
+    "from weasyprint import HTML; "
+    "html = sys.stdin.buffer.read().decode('utf-8'); "
+    "pdf = HTML(string=html).write_pdf(); "
+    "sys.stdout.buffer.write(pdf)"
+)
+
+
+def _render_weasyprint_isolated(html_str: str, timeout_s: int = 45) -> Optional[bytes]:
+    """Compiles HTML to binary PDF in an isolated subprocess; returns None if unavailable or failed."""
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-c", _WEASYPRINT_WORKER],
+            input=html_str.encode("utf-8"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=timeout_s,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.startswith(b"%PDF-"):
+            return proc.stdout
+        return None
+    except Exception:
+        return None
+
+
 class PdfReportRequest(BaseModel):
     meta: Dict[str, Any] = Field(default_factory=dict)
     selected_modules: List[str] = Field(default_factory=list)
@@ -43,38 +77,36 @@ class PdfReportRequest(BaseModel):
 
 
 @router.get("/modules")
-async def list_pdf_modules():
+def list_pdf_modules():
     """Returns all 9 selectable appendices so the React Report Builder can render dynamic checkboxes."""
     return {"version": "5.0", "modules": AVAILABLE_MODULES}
 
 
 @router.post("/preview", response_class=HTMLResponse)
-async def preview_pdf_report(req: PdfReportRequest):
+def preview_pdf_report(req: PdfReportRequest):
     """Returns standalone print-ready HTML for live iframe preview or browser Ctrl+P / Save as PDF."""
     html_str, _ = generate_report_html(req.model_dump())
     return HTMLResponse(content=html_str)
 
 
 @router.post("/download")
-async def download_pdf_report(req: PdfReportRequest):
-    """Renders real binary PDF via WeasyPrint (preferred on Render/Linux) with clean error fallback."""
+def download_pdf_report(req: PdfReportRequest):
+    """Renders real binary PDF via isolated WeasyPrint subprocess (reclaims 100% RAM) with print-ready HTML fallback."""
     html_str, normalized = generate_report_html(req.model_dump())
     raw_name = f"PLTT_{normalized['meta'].get('doc_code', 'DIEN')}_{normalized['meta'].get('stage', 'BCNCKT')}.pdf"
     filename = _safe_ascii_filename(raw_name)
-    try:
-        from weasyprint import HTML  # type: ignore
-        pdf_bytes = HTML(string=html_str).write_pdf()
+
+    pdf_bytes = _render_weasyprint_isolated(html_str)
+    if pdf_bytes is not None:
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
-    except (ImportError, OSError):
-        # Clean fallback when WeasyPrint or system GTK/Pango libraries are unavailable (Windows / slim Linux):
-        # returns print-ready HTML with exact CSS @page portrait + landscape so frontend triggers Save-as-PDF.
-        return HTMLResponse(
-            content=html_str,
-            headers={"X-PDF-Fallback": "browser-print", "X-Suggested-Filename": filename},
-        )
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"PDF render error: {exc}") from exc
+
+    # Clean fallback when WeasyPrint or GTK/Pango libraries are unavailable:
+    # returns print-ready HTML with exact CSS @page portrait + landscape so frontend opens Save-as-PDF dialog.
+    return HTMLResponse(
+        content=html_str,
+        headers={"X-PDF-Fallback": "browser-print", "X-Suggested-Filename": filename},
+    )
