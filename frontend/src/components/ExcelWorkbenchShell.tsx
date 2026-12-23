@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -38,13 +38,15 @@ import {
 } from "@/types/suite";
 import { WORKBOOK_META } from "@/lib/wbConfigs";
 import { VOLTAGE_PRESETS, WORKBOOK_VOLTAGE_GROUPS, type VoltageLevelKey } from "@/lib/voltagePresets";
-import { downloadReport, downloadZnOData, sweepWb } from "@/lib/api";
+import { downloadReport, downloadZnOData, getApiBaseUrl, sweepWb } from "@/lib/api";
+import { buildPdfWorkbookState } from "@/lib/pdfWorkbookMapper";
 import { useHomeCenter } from "@/context/HomeCenterContext";
 import KatexFormula from "@/components/KatexFormula";
 import ExcelGridSheet from "@/components/ExcelGridSheet";
 import AppendixA4Sheet from "@/components/AppendixA4Sheet";
 import CorrelationDock from "@/components/CorrelationDock";
 import MasterCableModal from "@/components/MasterCableModal";
+import PdfReportBuilderModal from "@/components/report/PdfReportBuilderModal";
 import CustomTopologyPanel from "@/components/CustomTopologyPanel";
 import SingleLineDiagramSvg from "@/components/SingleLineDiagramSvg";
 import { Wb06FeederSLD, type SldFeeder } from "@/components/wb06/Wb06FeederSLD";
@@ -90,6 +92,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [cableModalOpen, setCableModalOpen] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [customPanelOpen, setCustomPanelOpen] = useState(
     wbId === "WB06" || wbId === "WB07" || wbId === "WB08"
   );
@@ -100,6 +103,7 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const result: ModuleCalcResponse | undefined = state.module_results[wbId];
+  const pdfWorkbookState = useMemo(() => buildPdfWorkbookState(state), [state]);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -632,6 +636,15 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
             <FileText className="w-3.5 h-3.5" />
             <span>.docx</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setPdfModalOpen(true)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-300 shadow-sm"
+            title="Mở trình tạo Báo cáo Phụ lục Tính toán Điện PDF chuẩn BCNCKT / TKCS (PL-01..PL-09)"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Xuất PDF Báo cáo</span>
+          </button>
           {wbId === "WB05" && (
             <button
               type="button"
@@ -1094,6 +1107,13 @@ export default function ExcelWorkbenchShell({ wbId }: { wbId: WorkbookId }) {
           }
           notify("Đã cập nhật toàn bộ thông số cáp sang WB01–WB06!");
         }}
+      />
+
+      <PdfReportBuilderModal
+        isOpen={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+        apiBaseUrl={getApiBaseUrl()}
+        workbookState={pdfWorkbookState}
       />
     </div>
   );

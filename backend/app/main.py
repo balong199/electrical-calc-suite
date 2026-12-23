@@ -78,6 +78,7 @@ from app.engines.m08_earthing import M08Input, calculate_m08, sweep_m08
 from app.engines.m09_ohl_design import M09Input, calculate_m09, sweep_m09
 from app.engines.m10_dppa_financial import M10Input, calculate_m10, sweep_m10
 from app.reports.exporters import build_docx_report, build_xlsx_report
+from app.routers import pdf_export
 
 
 class StrictJSONResponse(JSONResponse):
@@ -103,7 +104,9 @@ app.add_middleware(
     allow_credentials=not _is_wildcard_cors,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-PDF-Fallback", "X-Suggested-Filename", "Content-Disposition"],
 )
+app.include_router(pdf_export.router)
 
 
 def _format_vietnamese_errors(errors: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -172,7 +175,7 @@ def _require_user(authorization: Optional[str]) -> Dict[str, Any]:
 # ============================================================================
 @app.get("/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "4.0.0", "modules": MODULE_IDS, "workbooks": WB_IDS}
+    return {"status": "ok", "version": "5.0.0", "modules": MODULE_IDS, "workbooks": WB_IDS}
 
 
 class CustomCableReq(BaseModel):

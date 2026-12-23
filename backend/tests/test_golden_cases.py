@@ -544,3 +544,41 @@ def test_wb06_v41_multi_feeder_sld_and_auto_detect_meters_guard():
     assert 1.5 < f_tot["sum_du_pct"] < 2.2
     assert 200.0 < f_tot["sum_dp_kw"] < 280.0
     assert 600.0 < f_tot["sum_dq_kvar"] < 750.0
+
+
+def test_pdf_report_engine_v50_api_onshore_nearshore_offshore():
+    """Verifies PDF Report Engine v5.0 endpoints (/modules, /preview, /download) across Onshore/Nearshore/Offshore & Unicode doc_code."""
+    r_mod = client.get("/api/reports/pdf/modules")
+    assert r_mod.status_code == 200
+    mod_data = r_mod.json()
+    assert mod_data["version"] == "5.0"
+    assert len(mod_data["modules"]) == 9
+
+    for env, u_kv, mods in [
+        ("ONSHORE", 35.0, ["PL01_CABLE_SELECTION", "PL02_CABLE_SHORT_CIRCUIT", "PL03_VOLTAGE_DROP_LOSS", "PL04_WTG_EARTHING", "PL05_OHL_AMPACITY", "PL06_GSW_SHORT_CIRCUIT", "PL07_SAG_TENSION", "PL08_INSULATOR_HARDWARE", "PL09_OHL_TOWER_EARTHING"]),
+        ("NEARSHORE", 35.0, ["PL01_CABLE_SELECTION", "PL02_CABLE_SHORT_CIRCUIT", "PL03_VOLTAGE_DROP_LOSS", "PL04_WTG_EARTHING"]),
+        ("OFFSHORE", 66.0, ["PL01_CABLE_SELECTION", "PL02_CABLE_SHORT_CIRCUIT", "PL04_WTG_EARTHING"]),
+    ]:
+        payload = {
+            "meta": {
+                "project_name": f"DỰ ÁN ĐIỆN GIÓ {env} MẪU",
+                "owner_name": "CHỦ ĐẦU TƯ MẪU",
+                "stage": "BCNCKT",
+                "environment": env,
+                "voltage_kv": u_kv,
+                "doc_code": "PLTT-ĐIỆN-01",
+            },
+            "selected_modules": mods,
+        }
+        rp = client.post("/api/reports/pdf/preview", json=payload)
+        assert rp.status_code == 200, f"Preview failed for {env}: {rp.text}"
+        assert "PHỤ LỤC PL-01" in rp.text and "PHỤ LỤC PL-04" in rp.text
+        assert "NaN" not in rp.text
+        if env == "OFFSHORE":
+            assert "J-Tube" in rp.text
+            assert "PHỤ LỤC PL-07" not in rp.text
+
+        rd = client.post("/api/reports/pdf/download", json=payload)
+        assert rd.status_code == 200, f"Download failed for {env}: {rd.text}"
+        ct = rd.headers.get("content-type", "")
+        assert ("application/pdf" in ct) or ("text/html" in ct and rd.headers.get("x-pdf-fallback") == "browser-print")
